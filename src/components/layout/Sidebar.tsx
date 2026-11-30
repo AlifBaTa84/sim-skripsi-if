@@ -355,15 +355,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <UserCheck className={`w-4 h-4 shrink-0 ${currentNav === 'dosen-personal' ? 'text-white' : 'text-slate-400'}`} />
                 {!isCollapsed && <span className="flex-1 text-left truncate">Jadwal Tugas Personal</span>}
               </button>
-
-              <button
-                onClick={() => handleNavClick('dosen-master')}
-                className={navBtn(currentNav === 'dosen-master')}
-                title="Jadwal Lengkap Mingguan/Harian"
-              >
-                <CalendarDays className={`w-4 h-4 shrink-0 ${currentNav === 'dosen-master' ? 'text-white' : 'text-slate-400'}`} />
-                {!isCollapsed && <span className="flex-1 text-left truncate">Jadwal Lengkap Sidang</span>}
-              </button>
             </div>
           )}
 

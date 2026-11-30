@@ -71,7 +71,7 @@ const AuthenticatedDashboard: React.FC = () => {
         setCurrentNav('schedule');
       }
     } else if (role === 'dosen') {
-      const dosenNavs = ['dosen-personal', 'dosen-master'];
+      const dosenNavs = ['dosen-personal'];
       if (!dosenNavs.includes(currentNav)) {
         setCurrentNav('dosen-personal');
       }
@@ -165,10 +165,8 @@ const AuthenticatedDashboard: React.FC = () => {
 
       // ─ Dosen Views ────────────────────────────────────────────────────────
       case 'dosen-personal':
-        return <DosenView viewMode="personal" />;
-
       case 'dosen-master':
-        return <DosenView viewMode="master" />;
+        return <DosenView viewMode="personal" />;
 
       // ─ Mahasiswa Views ────────────────────────────────────────────────────
       case 'mahasiswa-jadwal':
