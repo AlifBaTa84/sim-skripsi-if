@@ -123,6 +123,7 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
   if (viewMode === 'personal') {
     return (
       <div className="space-y-6">
+        <div className="space-y-6 print:hidden">
         
         {/* ── A. Personal View Header (Profile Card) ── */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-5">
@@ -763,6 +764,207 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
           isOpen={!!gradingTarget}
           onClose={() => setGradingTarget(null)}
         />
+        </div>
+
+        {/* ═══════════════════════════════════════════════════════════════════
+            LAYOUT KHUSUS CETAK JADWAL PERSONAL (TABULAR)
+        ═══════════════════════════════════════════════════════════════════ */}
+        <div id="printable-dosen-detail" className="hidden print:block space-y-6 text-slate-900">
+          {/* Kop Resmi Cetakan */}
+          <div className="flex items-center justify-between pb-3 border-b-2 border-slate-900 gap-4">
+            <img src="/logo-unikom.png" alt="Logo UNIKOM" className="w-14 h-14 object-contain shrink-0" />
+            <div className="text-center flex-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                UNIVERSITAS KOMPUTER INDONESIA (UNIKOM)
+              </p>
+              <h1 className="text-sm font-bold uppercase tracking-wide text-slate-900 mt-0.5">
+                JADWAL TUGAS PERSONAL DOSEN — SEMINAR &amp; SIDANG SKRIPSI
+              </h1>
+              <p className="text-[11px] text-slate-600 mt-0.5">
+                Program Studi Teknik Informatika •{' '}
+                {filterDate === 'all'
+                  ? 'Semua Tanggal Pelaksanaan'
+                  : `Tanggal: ${formatIndonesianDate(filterDate, true)}`}
+              </p>
+            </div>
+            <div className="w-14 shrink-0" />
+          </div>
+
+          {/* Identitas Dosen */}
+          <div className="border border-slate-300 rounded-lg p-3 text-xs grid grid-cols-2 gap-2">
+            <div>
+              <span className="text-slate-500">Nama Dosen:</span>{' '}
+              <strong className="text-slate-900">{currentLecturer.name}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500">NIDN / Kode:</span>{' '}
+              <strong className="font-mono text-slate-900">
+                {currentLecturer.nidn} ({currentLecturer.code})
+              </strong>
+            </div>
+            <div>
+              <span className="text-slate-500">Program Studi:</span>{' '}
+              <strong className="text-slate-900">{currentLecturer.department}</strong>
+            </div>
+            <div>
+              <span className="text-slate-500">Total Tugas:</span>{' '}
+              <strong className="text-slate-900">
+                {personalSeminarSchedules.length} Seminar • {personalSidangSchedules.length} Sidang
+              </strong>
+            </div>
+          </div>
+
+          {/* Tabel 1: Jadwal Tugas Seminar */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              A. Daftar Jadwal Tugas Seminar ({personalSeminarSchedules.length})
+            </h3>
+            <table className="w-full text-left text-[11px] border border-slate-400 border-collapse">
+              <thead>
+                <tr className="bg-slate-100 text-slate-900 font-bold border-b border-slate-400">
+                  <th className="p-2 border-r border-slate-300 text-center w-8">No</th>
+                  <th className="p-2 border-r border-slate-300 w-32">Tanggal &amp; Waktu</th>
+                  <th className="p-2 border-r border-slate-300 w-24">Ruangan</th>
+                  <th className="p-2 border-r border-slate-300 w-28">Peran Anda</th>
+                  <th className="p-2 border-r border-slate-300 w-40">Mahasiswa</th>
+                  <th className="p-2 border-r border-slate-300">Judul Proposal / Seminar</th>
+                  <th className="p-2 border-r border-slate-300 w-44">Tim Dosen</th>
+                  <th className="p-2 text-center w-24">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-300">
+                {personalSeminarSchedules.length > 0 ? (
+                  personalSeminarSchedules.map((item, idx) => {
+                    const isRev = item.examiner1Id === currentLecturer.id;
+                    const reviewer = lecturerMap.get(item.examiner1Id);
+                    const advisor = lecturerMap.get(item.examiner2Id);
+                    const isSemDone = item.status === 'completed' || item.seminarResult === 'lulus';
+                    return (
+                      <tr key={item.id} className="print:break-inside-avoid">
+                        <td className="p-2 border-r border-slate-300 text-center align-top font-semibold">{idx + 1}</td>
+                        <td className="p-2 border-r border-slate-300 align-top">
+                          <div className="font-bold">{formatIndonesianDate(item.date)}</div>
+                          <div className="font-mono">{timeSlotMap.get(item.timeSlotId || '') || '-'} WIB</div>
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top font-semibold">
+                          Ruang {roomMap.get(item.roomId || '') || '-'}
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top font-bold">
+                          {isRev ? 'Dosen Reviewer' : 'Dosen Pembimbing'}
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top">
+                          <div className="font-bold uppercase">{item.studentName}</div>
+                          <div className="font-mono text-[10px]">NIM: {item.nim}</div>
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top">
+                          &ldquo;{item.thesisTitle}&rdquo;
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top space-y-0.5 text-[10px]">
+                          <div><strong>Reviewer:</strong> {reviewer?.name || item.reviewerName || '-'}</div>
+                          <div><strong>Pembimbing:</strong> {advisor?.name || item.advisorName || '-'}</div>
+                        </td>
+                        <td className="p-2 text-center align-top font-semibold">
+                          {isSemDone ? 'Selesai (Lulus)' : 'Terjadwal'}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="p-4 text-center text-slate-500 italic">
+                      Tidak ada jadwal tugas seminar pada rentang tanggal yang dipilih.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Tabel 2: Jadwal Tugas Sidang Skripsi */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+              B. Daftar Jadwal Tugas Sidang Skripsi ({personalSidangSchedules.length})
+            </h3>
+            <table className="w-full text-left text-[11px] border border-slate-400 border-collapse">
+              <thead>
+                <tr className="bg-slate-100 text-slate-900 font-bold border-b border-slate-400">
+                  <th className="p-2 border-r border-slate-300 text-center w-8">No</th>
+                  <th className="p-2 border-r border-slate-300 w-32">Tanggal &amp; Waktu</th>
+                  <th className="p-2 border-r border-slate-300 w-24">Ruangan</th>
+                  <th className="p-2 border-r border-slate-300 w-28">Peran Anda</th>
+                  <th className="p-2 border-r border-slate-300 w-40">Mahasiswa</th>
+                  <th className="p-2 border-r border-slate-300">Judul Skripsi</th>
+                  <th className="p-2 border-r border-slate-300 w-48">Majelis Penguji (P1–P3)</th>
+                  <th className="p-2 text-center w-24">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-300">
+                {personalSidangSchedules.length > 0 ? (
+                  personalSidangSchedules.map((item, idx) => {
+                    const isP1 = item.examiner1Id === currentLecturer.id;
+                    const isP2 = item.examiner2Id === currentLecturer.id;
+                    const p1 = lecturerMap.get(item.examiner1Id);
+                    const p2 = lecturerMap.get(item.examiner2Id);
+                    const p3 = lecturerMap.get(item.examiner3Id);
+                    const roleLabel = isP1
+                      ? 'Penguji 1 (Ketua)'
+                      : isP2
+                      ? 'Penguji 2 (Pembimbing)'
+                      : 'Penguji 3 (Komprehensif)';
+                    return (
+                      <tr key={item.id} className="print:break-inside-avoid">
+                        <td className="p-2 border-r border-slate-300 text-center align-top font-semibold">{idx + 1}</td>
+                        <td className="p-2 border-r border-slate-300 align-top">
+                          <div className="font-bold">{formatIndonesianDate(item.date)}</div>
+                          <div className="font-mono">{timeSlotMap.get(item.timeSlotId || '') || '-'} WIB</div>
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top font-semibold">
+                          Ruang {roomMap.get(item.roomId || '') || '-'}
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top font-bold">
+                          {roleLabel}
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top">
+                          <div className="font-bold uppercase">{item.studentName}</div>
+                          <div className="font-mono text-[10px]">NIM: {item.nim}</div>
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top">
+                          &ldquo;{item.thesisTitle}&rdquo;
+                        </td>
+                        <td className="p-2 border-r border-slate-300 align-top space-y-0.5 text-[10px]">
+                          <div><strong>P1:</strong> {p1?.name || '-'}</div>
+                          <div><strong>P2:</strong> {p2?.name || '-'}</div>
+                          <div><strong>P3:</strong> {p3?.name || '-'}</div>
+                        </td>
+                        <td className="p-2 text-center align-top font-semibold">
+                          {item.status === 'completed' ? 'Selesai' : 'Terjadwal'}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={8} className="p-4 text-center text-slate-500 italic">
+                      Tidak ada jadwal tugas sidang skripsi pada rentang tanggal yang dipilih.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="pt-4 border-t border-slate-300 flex justify-between text-[10px] text-slate-500">
+            <span>Dicetak melalui SIM Skripsi IF UNIKOM</span>
+            <span>
+              Tanggal Cetak:{' '}
+              {new Date().toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })}
+            </span>
+          </div>
+        </div>
 
       </div>
     );
