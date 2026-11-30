@@ -25,6 +25,7 @@ import { PenggunaRecord } from '../../db/types';
 import { EditUserModal } from './EditUserModal';
 import { DeleteUserModal } from './DeleteUserModal';
 import { AdminResetPasswordModal, ResetTargetUser } from '../admin/AdminResetPasswordModal';
+import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 export const MasterPenggunaView: React.FC = () => {
   const { lecturers, schedules, addToast } = useSchedule();
@@ -324,6 +325,16 @@ export const MasterPenggunaView: React.FC = () => {
     });
   }, [storedUsers, roleFilter, statusFilter, searchTerm]);
 
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    startIndex,
+    paginatedItems: paginatedUsers,
+  } = usePagination(filteredUsers, DEFAULT_PAGE_SIZE, `${searchTerm}|${roleFilter}|${statusFilter}`);
+
   // KPI Calculations
   const stats = useMemo(() => {
     const total = storedUsers.length;
@@ -572,7 +583,7 @@ export const MasterPenggunaView: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((user, idx) => {
+                paginatedUsers.map((user, idx) => {
                   const isCurrentSelf =
                     (currentUser?.id && user.id === currentUser.id) ||
                     (currentUser?.email && user.email.toLowerCase() === currentUser.email.toLowerCase());
@@ -585,7 +596,7 @@ export const MasterPenggunaView: React.FC = () => {
                     >
                       {/* No */}
                       <td className="py-3 px-4 text-center font-mono text-xs text-slate-400">
-                        {idx + 1}
+                        {startIndex + idx + 1}
                       </td>
 
                       {/* Nama Pengguna & Avatar */}
@@ -758,6 +769,15 @@ export const MasterPenggunaView: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="pengguna"
+        />
       </div>
 
       {/* Edit User Modal */}

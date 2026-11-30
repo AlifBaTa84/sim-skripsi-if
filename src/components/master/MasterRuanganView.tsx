@@ -15,6 +15,7 @@ import {
   DoorOpen,
   Calendar
 } from 'lucide-react';
+import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 export const MasterRuanganView: React.FC = () => {
   const { rooms, schedules, addRoom, updateRoom, deleteRoom, addToast } = useSchedule();
@@ -64,6 +65,15 @@ export const MasterRuanganView: React.FC = () => {
       return matchesSearch && matchesBuilding;
     });
   }, [rooms, searchQuery, buildingFilter]);
+
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    paginatedItems: paginatedRooms,
+  } = usePagination(filteredRooms, DEFAULT_PAGE_SIZE, `${searchQuery}|${buildingFilter}`);
 
   const openCreateModal = () => {
     setEditingRoom(null);
@@ -254,7 +264,7 @@ export const MasterRuanganView: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredRooms.map((room) => {
+                paginatedRooms.map((room) => {
                   const usageCount = roomUsageStats[room.id] || 0;
                   return (
                     <tr key={room.id} className="hover:bg-indigo-50/20 transition-colors">
@@ -319,6 +329,15 @@ export const MasterRuanganView: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="ruangan"
+        />
       </div>
 
       {/* Modal Tambah / Edit Ruangan */}

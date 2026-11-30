@@ -16,10 +16,13 @@ import {
   ChevronDown,
   ChevronUp,
   Users,
-  ListFilter
+  ListFilter,
+  ClipboardCheck
 } from 'lucide-react';
 import { formatIndonesianDate, exportToCSV } from '../../utils/formatters';
 import { CalendarDatePicker } from '../shared/CalendarDatePicker';
+import { ScheduleItem } from '../../types';
+import { SidangGradingModal } from '../dosen/SidangGradingModal';
 
 export const RekapitulasiView: React.FC = () => {
   const { 
@@ -40,6 +43,7 @@ export const RekapitulasiView: React.FC = () => {
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('completed');
   const [filterDate, setFilterDate] = useState<string>('all');
   const [showComparison, setShowComparison] = useState<boolean>(true);
+  const [gradingSidangItem, setGradingSidangItem] = useState<ScheduleItem | null>(null);
 
   const lecturerMap = new Map(lecturers.map(l => [l.id, l.name]));
   const lecturerObjMap = new Map(lecturers.map(l => [l.id, l]));
@@ -567,7 +571,7 @@ export const RekapitulasiView: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="p-2.5 align-top text-center text-xs">
+                      <td className="p-2.5 align-top text-center text-xs space-y-1.5">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
                           item.status === 'completed'
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
@@ -577,6 +581,24 @@ export const RekapitulasiView: React.FC = () => {
                         }`}>
                           {item.status === 'completed' ? 'Selesai' : item.status === 'scheduled' ? 'Terjadwal' : 'Antrean'}
                         </span>
+                        {item.sidangAssessment && (
+                          <div className="font-mono text-[11px] font-bold text-slate-700">
+                            {item.sidangAssessment.totalNilaiAkhir.toFixed(2)} ({item.sidangAssessment.grade})
+                          </div>
+                        )}
+                        {(item.status === 'scheduled' || item.status === 'completed') && (
+                          <div className="print:hidden">
+                            <button
+                              type="button"
+                              onClick={() => setGradingSidangItem(item)}
+                              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors"
+                              title="Edit atau perbarui nilai sidang"
+                            >
+                              <ClipboardCheck className="w-3 h-3" />
+                              <span>Edit Nilai</span>
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -612,6 +634,14 @@ export const RekapitulasiView: React.FC = () => {
           </div>
         </div>
       </div>
+      {/* Admin Edit / Update Nilai Sidang Modal */}
+      <SidangGradingModal
+        item={gradingSidangItem}
+        examinerRole="ketua"
+        lecturerName="Administrator"
+        isOpen={!!gradingSidangItem}
+        onClose={() => setGradingSidangItem(null)}
+      />
     </div>
   );
 };

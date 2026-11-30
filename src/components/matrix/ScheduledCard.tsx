@@ -36,7 +36,7 @@ export const ScheduledCard: React.FC<ScheduledCardProps> = ({
   onRecordSeminarResult,
   onViewSeminarHistory
 }) => {
-  const { unassignSchedule, completeSchedule } = useSchedule();
+  const { unassignSchedule } = useSchedule();
   const isCompleted = item.status === 'completed';
   const isSeminar = item.activityType === 'seminar';
 
@@ -293,17 +293,22 @@ export const ScheduledCard: React.FC<ScheduledCardProps> = ({
             )}
           </div>
         ) : (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              completeSchedule(item.id);
-            }}
-            className="px-2 py-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200/70 border border-indigo-200/90 rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
-            title="Tandai sidang ini selesai dilaksanakan (Data Penguji 3 dan jadwal akan terkunci permanen di database)"
-          >
-            <CheckCircle className="w-3 h-3 text-indigo-600" />
-            <span>Selesaikan Sidang</span>
-          </button>
+          (() => {
+            const scoredCount = [
+              item.sidangAssessment?.ketua,
+              item.sidangAssessment?.pembimbing,
+              item.sidangAssessment?.komprehensif,
+            ].filter(Boolean).length;
+            return (
+              <span
+                className="px-2 py-0.5 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-md flex items-center gap-1"
+                title="Sidang otomatis selesai setelah ketiga penguji menginput nilai"
+              >
+                <CheckCircle className="w-3 h-3 text-indigo-500" />
+                <span>Nilai {scoredCount}/3</span>
+              </span>
+            );
+          })()
         )}
 
         <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-600 truncate">

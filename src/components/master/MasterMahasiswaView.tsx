@@ -18,11 +18,14 @@ import {
   Lock,
   ShieldCheck,
   UserPlus,
-  Trash2
+  Trash2,
+  ClipboardCheck
 } from 'lucide-react';
 import { formatIndonesianDate } from '../../utils/formatters';
 import { AdminResetPasswordModal, ResetTargetUser } from '../admin/AdminResetPasswordModal';
 import { DeleteStudentModal } from './DeleteStudentModal';
+import { SidangGradingModal } from '../dosen/SidangGradingModal';
+import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 interface MasterMahasiswaViewProps {
   onOpenImportModal: () => void;
@@ -41,7 +44,6 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
     rooms, 
     timeSlots, 
     unassignSchedule, 
-    completeSchedule,
     deleteStudent,
     deleteStudentsBulk
   } = useSchedule();
@@ -51,6 +53,7 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
   const [typeFilter, setTypeFilter] = useState<'all' | 'Skripsi' | 'Tugas Akhir'>('all');
   const [resetTarget, setResetTarget] = useState<ResetTargetUser | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<ScheduleItem | null>(null);
+  const [gradingSidangItem, setGradingSidangItem] = useState<ScheduleItem | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
 
@@ -78,6 +81,16 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
       return true;
     })
     .sort((a, b) => a.nim.localeCompare(b.nim, undefined, { numeric: true }));
+
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    startIndex,
+    paginatedItems: paginatedSchedules,
+  } = usePagination(filteredSchedules, DEFAULT_PAGE_SIZE, `${searchTerm}|${statusFilter}|${typeFilter}`);
 
   const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.checked) {
@@ -264,8 +277,8 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredSchedules.length > 0 ? (
-                filteredSchedules.map((item, idx) => {
+              {paginatedSchedules.length > 0 ? (
+                paginatedSchedules.map((item, idx) => {
                   const p1 = lecturerMap.get(item.examiner1Id);
                   const p2 = lecturerMap.get(item.examiner2Id);
                   const p3 = lecturerMap.get(item.examiner3Id);
@@ -284,7 +297,7 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
                         />
                       </td>
                       <td className="px-3 py-3 text-center font-semibold text-slate-400 align-top text-sm">
-                        {idx + 1}
+                        {startIndex + idx + 1}
                       </td>
 
                       {/* Student Info */}
@@ -406,20 +419,45 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
                       <td className="px-4 py-3 align-top text-right">
                         <div className="flex flex-col items-end gap-1.5">
                           {isCompleted ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shadow-2xs">
-                              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                              <span>Sidang Selesai</span>
-                            </span>
+                            <div className="flex flex-col items-end gap-1">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shadow-2xs">
+                                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Sidang Selesai</span>
+                              </span>
+                              {(!item.activityType || item.activityType === 'sidang') && (
+                                <button
+                                  onClick={() => setGradingSidangItem(item)}
+                                  className="text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
+                                  title="Edit atau perbarui nilai sidang mahasiswa ini"
+                                >
+                                  <ClipboardCheck className="w-3.5 h-3.5 text-indigo-600" />
+                                  <span>
+                                    Edit Nilai
+                                    {item.sidangAssessment
+                                      ? ` (${item.sidangAssessment.totalNilaiAkhir.toFixed(1)} • ${item.sidangAssessment.grade})`
+                                      : ''}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
                           ) : isScheduled ? (
                             <div className="flex items-center gap-1 flex-wrap justify-end">
-                              <button
-                                onClick={() => completeSchedule(item.id)}
-                                className="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs active:scale-[0.98]"
-                                title="Tandai sidang ini selesai (Data Penguji 3 akan terkunci permanen di database)"
-                              >
-                                <CheckCircle2 className="w-3.5 h-3.5 text-indigo-600" />
-                                <span>Selesaikan</span>
-                              </button>
+                              {(!item.activityType || item.activityType === 'sidang') && (
+                                <button
+                                  onClick={() => setGradingSidangItem(item)}
+                                  className="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1 shadow-2xs active:scale-[0.98]"
+                                  title="Input atau update nilai penguji sidang"
+                                >
+                                  <ClipboardCheck className="w-3.5 h-3.5 text-indigo-600" />
+                                  <span>
+                                    Nilai ({[
+                                      item.sidangAssessment?.ketua,
+                                      item.sidangAssessment?.pembimbing,
+                                      item.sidangAssessment?.komprehensif,
+                                    ].filter(Boolean).length}/3)
+                                  </span>
+                                </button>
+                              )}
                               <button
                                 onClick={() => unassignSchedule(item.id)}
                                 className="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-3 py-1 rounded-lg transition-colors border border-rose-200"
@@ -478,6 +516,15 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="mahasiswa"
+        />
 
       </div>
 
@@ -543,6 +590,15 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
           targetUser={resetTarget}
         />
       )}
+
+      {/* Admin Edit / Update Nilai Sidang Modal */}
+      <SidangGradingModal
+        item={gradingSidangItem}
+        examinerRole="ketua"
+        lecturerName="Administrator"
+        isOpen={!!gradingSidangItem}
+        onClose={() => setGradingSidangItem(null)}
+      />
     </div>
   );
 };

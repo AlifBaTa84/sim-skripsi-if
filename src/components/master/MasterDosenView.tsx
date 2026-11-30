@@ -27,6 +27,7 @@ import { DeleteLecturerModal } from './DeleteLecturerModal';
 import { AddLecturerModal } from './AddLecturerModal';
 import { LecturerExamDetailModal } from './LecturerExamDetailModal';
 import { LecturerProfileDetailModal } from './LecturerProfileDetailModal';
+import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 export const MasterDosenView: React.FC = () => {
   const { lecturers, schedules } = useSchedule();
@@ -80,6 +81,16 @@ export const MasterDosenView: React.FC = () => {
 
   const totalAssignedSessions = schedules.filter(s => s.status === 'scheduled').length;
   const avgWorkload = (lecturerStats.reduce((acc, curr) => acc + curr.totalAssigned, 0) / (lecturers.length || 1)).toFixed(1);
+
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    startIndex,
+    paginatedItems: paginatedLecturers,
+  } = usePagination(filteredLecturers, DEFAULT_PAGE_SIZE, `${searchTerm}|${filterDept}`);
 
   return (
     <div className="space-y-6">
@@ -191,11 +202,11 @@ export const MasterDosenView: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredLecturers.length > 0 ? (
-                filteredLecturers.map((lec, idx) => (
+              {paginatedLecturers.length > 0 ? (
+                paginatedLecturers.map((lec, idx) => (
                   <tr key={lec.id} className="hover:bg-indigo-50/20 transition-colors">
                     <td className="px-4 py-3 text-center font-semibold text-slate-400 text-sm">
-                      {idx + 1}
+                      {startIndex + idx + 1}
                     </td>
 
                     {/* Lecturer Profile */}
@@ -392,6 +403,15 @@ export const MasterDosenView: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="dosen"
+        />
 
       </div>
     </div>

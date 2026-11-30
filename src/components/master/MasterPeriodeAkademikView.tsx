@@ -23,6 +23,7 @@ import {
   Info
 } from 'lucide-react';
 import { formatIndonesianDate } from '../../utils/formatters';
+import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 export const MasterPeriodeAkademikView: React.FC = () => {
   const {
@@ -89,6 +90,16 @@ export const MasterPeriodeAkademikView: React.FC = () => {
       return matchesSearch && matchesStatus;
     });
   }, [academicPeriods, searchQuery, statusFilter]);
+
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    startIndex,
+    paginatedItems: paginatedPeriods,
+  } = usePagination(filteredPeriods, DEFAULT_PAGE_SIZE, `${searchQuery}|${statusFilter}`);
 
   // Open Add Modal
   const openAddModal = () => {
@@ -353,7 +364,7 @@ export const MasterPeriodeAkademikView: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredPeriods.map((period, index) => {
+                paginatedPeriods.map((period, index) => {
                   const stats = periodScheduleStats[period.id] || { total: 0, scheduled: 0, unassigned: 0, completed: 0 };
                   const isCurrentActive = period.isActive;
 
@@ -365,7 +376,7 @@ export const MasterPeriodeAkademikView: React.FC = () => {
                       }`}
                     >
                       <td className="py-3.5 px-4 text-center text-xs font-mono text-slate-400">
-                        {index + 1}
+                        {startIndex + index + 1}
                       </td>
 
                       <td className="py-3.5 px-4 font-semibold text-slate-900">
@@ -516,6 +527,15 @@ export const MasterPeriodeAkademikView: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="periode"
+        />
       </div>
 
       {/* ── Modal Tambah Periode Baru ── */}

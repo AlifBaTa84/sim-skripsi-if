@@ -40,7 +40,31 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const { schedules, saveSidangAssessment } = useSchedule();
+  const { schedules, lecturers, role, saveSidangAssessment } = useSchedule();
+  const isAdminMode = role === 'admin';
+  const [activeRole, setActiveRole] = useState<ExaminerGradingRole>(examinerRole);
+
+  const liveItem = useMemo(
+    () => (item ? schedules.find(s => s.id === item.id) || item : null),
+    [item, schedules]
+  );
+
+  useEffect(() => {
+    if (isOpen) {
+      setActiveRole(examinerRole);
+    }
+  }, [examinerRole, isOpen]);
+
+  const effectiveLecturerName = useMemo(() => {
+    if (!isAdminMode || !liveItem) return lecturerName;
+    const targetId =
+      activeRole === 'ketua'
+        ? liveItem.examiner1Id
+        : activeRole === 'pembimbing'
+        ? liveItem.examiner2Id
+        : liveItem.examiner3Id;
+    return lecturers.find(l => l.id === targetId)?.name || lecturerName;
+  }, [isAdminMode, liveItem, activeRole, lecturers, lecturerName]);
 
   // State Ketua Penguji (Reviewer) & Pembimbing - Nilai Sidang
   const [presentasi, setPresentasi] = useState<string>('0');
@@ -59,15 +83,15 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
   const [ketepatanMenjawab, setKetepatanMenjawab] = useState<string>('0');
 
   useEffect(() => {
-    if (!item || !isOpen) return;
-    const existing = item.sidangAssessment;
+    if (!liveItem || !isOpen) return;
+    const existing = liveItem.sidangAssessment;
 
-    if (examinerRole === 'ketua') {
+    if (activeRole === 'ketua') {
       setPresentasi(String(existing?.ketua?.presentasi ?? 0));
       setPenguasaanMateri(String(existing?.ketua?.penguasaanMateri ?? 0));
       setPenulisan(String(existing?.ketua?.penulisan ?? 0));
       setHasilAkhir(String(existing?.ketua?.hasilAkhir ?? 0));
-    } else if (examinerRole === 'pembimbing') {
+    } else if (activeRole === 'pembimbing') {
       setPresentasi(String(existing?.pembimbing?.sidang.presentasi ?? 0));
       setPenguasaanMateri(String(existing?.pembimbing?.sidang.penguasaanMateri ?? 0));
       setPenulisan(String(existing?.pembimbing?.sidang.penulisan ?? 0));
@@ -80,38 +104,38 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
       setKecepatanMenjawab(String(existing?.komprehensif?.kecepatanMenjawab ?? 0));
       setKetepatanMenjawab(String(existing?.komprehensif?.ketepatanMenjawab ?? 0));
     }
-  }, [item, examinerRole, isOpen]);
+  }, [liveItem, activeRole, isOpen]);
 
   // Ambil nilai seminar dari item atau dari record seminar mahasiswa terkait
   const resolvedSeminarScore = useMemo(() => {
-    if (!item) return 0;
-    if (item.seminarScore !== undefined && item.seminarScore !== '') {
-      return Number(item.seminarScore) || 0;
+    if (!liveItem) return 0;
+    if (liveItem.seminarScore !== undefined && liveItem.seminarScore !== '') {
+      return Number(liveItem.seminarScore) || 0;
     }
     const sem = schedules.find(
-      s => s.nim === item.nim && s.activityType === 'seminar' && s.seminarScore !== undefined && s.seminarScore !== ''
+      s => s.nim === liveItem.nim && s.activityType === 'seminar' && s.seminarScore !== undefined && s.seminarScore !== ''
     );
     return Number(sem?.seminarScore) || 0;
-  }, [item, schedules]);
+  }, [liveItem, schedules]);
 
   // Live preview hasil perhitungan sesuai Excel
   const livePreview = useMemo(() => {
-    if (!item) return null;
-    const existing = item.sidangAssessment;
+    if (!liveItem) return null;
+    const existing = liveItem.sidangAssessment;
 
     const ketuaPreview =
-      examinerRole === 'ketua'
+      activeRole === 'ketua'
         ? calculateKetuaScore(
             Number(presentasi) || 0,
             Number(penguasaanMateri) || 0,
             Number(penulisan) || 0,
             Number(hasilAkhir) || 0,
-            lecturerName
+            effectiveLecturerName
           )
         : existing?.ketua;
 
     const pembimbingPreview =
-      examinerRole === 'pembimbing'
+      activeRole === 'pembimbing'
         ? calculatePembimbingScore(
             {
               presentasi: Number(presentasi) || 0,
@@ -124,17 +148,17 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
               ketekunanUsaha: Number(ketekunanUsaha) || 0,
               tingkahLaku: Number(tingkahLaku) || 0,
             },
-            lecturerName
+            effectiveLecturerName
           )
         : existing?.pembimbing;
 
     const komprehensifPreview =
-      examinerRole === 'komprehensif'
+      activeRole === 'komprehensif'
         ? calculateKomprehensifScore(
             Number(caraMenjawab) || 0,
             Number(kecepatanMenjawab) || 0,
             Number(ketepatanMenjawab) || 0,
-            lecturerName
+            effectiveLecturerName
           )
         : existing?.komprehensif;
 
@@ -147,9 +171,9 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
       resolvedSeminarScore
     );
   }, [
-    item,
-    examinerRole,
-    lecturerName,
+    liveItem,
+    activeRole,
+    effectiveLecturerName,
     presentasi,
     penguasaanMateri,
     penulisan,
@@ -163,9 +187,9 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
     resolvedSeminarScore,
   ]);
 
-  if (!isOpen || !item || !livePreview) return null;
+  if (!isOpen || !liveItem || !livePreview) return null;
 
-  const isLocked = item.status === 'completed';
+  const isLocked = liveItem.status === 'completed' && !isAdminMode;
 
   const roleMeta = {
     ketua: {
@@ -183,7 +207,7 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
       badge: 'P3 • PENGUJI KOMPREHENSIF',
       accent: 'teal',
     },
-  }[examinerRole];
+  }[activeRole];
 
   const handleNumberChange = (setter: React.Dispatch<React.SetStateAction<string>>, value: string) => {
     if (value === '') {
@@ -201,14 +225,14 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
     if (isLocked) return;
 
     const scorePayload =
-      examinerRole === 'ketua'
+      activeRole === 'ketua'
         ? livePreview.ketua!
-        : examinerRole === 'pembimbing'
+        : activeRole === 'pembimbing'
         ? livePreview.pembimbing!
         : livePreview.komprehensif!;
 
-    const res = saveSidangAssessment(item.id, examinerRole, scorePayload);
-    if (res.success) {
+    const res = saveSidangAssessment(liveItem.id, activeRole, scorePayload);
+    if (res.success && !isAdminMode) {
       onClose();
     }
   };
@@ -288,9 +312,9 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
                 Mahasiswa Peserta Sidang
               </div>
               <div className="text-sm font-bold text-slate-900 uppercase mt-0.5">
-                {item.studentName} <span className="font-mono text-indigo-700 ml-1">({item.nim})</span>
+                {liveItem.studentName} <span className="font-mono text-indigo-700 ml-1">({liveItem.nim})</span>
               </div>
-              <p className="text-xs text-slate-600 italic mt-0.5 line-clamp-2">&ldquo;{item.thesisTitle}&rdquo;</p>
+              <p className="text-xs text-slate-600 italic mt-0.5 line-clamp-2">&ldquo;{liveItem.thesisTitle}&rdquo;</p>
             </div>
             <div className="shrink-0 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
               <div className="text-[10px] font-bold uppercase text-emerald-700 flex items-center justify-end gap-1">
@@ -303,15 +327,42 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
             </div>
           </div>
 
+          {/* Admin Role Switcher Tabs */}
+          {isAdminMode && (
+            <div className="p-2 rounded-2xl bg-slate-100 border border-slate-200 grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  { key: 'ketua', label: 'P1 • Ketua Penguji', hasScore: !!liveItem.sidangAssessment?.ketua },
+                  { key: 'pembimbing', label: 'P2 • Pembimbing', hasScore: !!liveItem.sidangAssessment?.pembimbing },
+                  { key: 'komprehensif', label: 'P3 • Komprehensif', hasScore: !!liveItem.sidangAssessment?.komprehensif },
+                ] as const
+              ).map(tab => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveRole(tab.key)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                    activeRole === tab.key
+                      ? 'bg-white text-indigo-700 shadow-xs border border-indigo-200'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
+                  }`}
+                >
+                  {tab.hasScore && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {isLocked && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
               <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Sidang telah dinyatakan selesai. Data penilaian bersifat baca-saja (terkunci).</span>
+              <span>Sidang telah selesai. Data penilaian bersifat baca-saja bagi dosen (hanya Administrator yang dapat memperbarui nilai).</span>
             </div>
           )}
 
           {/* Form Parameter Penilaian sesuai Peran */}
-          {examinerRole === 'ketua' && (
+          {activeRole === 'ketua' && (
             <div className="border border-slate-200 rounded-2xl overflow-hidden">
               <div className="px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-between">
                 <span className="text-xs font-bold text-indigo-900 uppercase tracking-wider">
@@ -351,7 +402,7 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
             </div>
           )}
 
-          {examinerRole === 'pembimbing' && (
+          {activeRole === 'pembimbing' && (
             <div className="space-y-4">
               {/* Tabel 1: Nilai Sidang Pembimbing */}
               <div className="border border-slate-200 rounded-2xl overflow-hidden">
@@ -432,7 +483,7 @@ export const SidangGradingModal: React.FC<SidangGradingModalProps> = ({
             </div>
           )}
 
-          {examinerRole === 'komprehensif' && (
+          {activeRole === 'komprehensif' && (
             <div className="border border-slate-200 rounded-2xl overflow-hidden">
               <div className="px-4 py-2.5 bg-teal-50/70 border-b border-teal-100 flex items-center justify-between">
                 <span className="text-xs font-bold text-teal-900 uppercase tracking-wider">

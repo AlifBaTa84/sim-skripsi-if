@@ -1030,8 +1030,8 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'Jadwal sidang skripsi tidak ditemukan.' };
     }
 
-    if (item.status === 'completed') {
-      addToast('error', 'Sidang Terkunci', 'Sidang sudah dinyatakan selesai sehingga nilai tidak dapat diubah kembali.');
+    if (item.status === 'completed' && role !== 'admin') {
+      addToast('error', 'Sidang Terkunci', 'Sidang sudah selesai sehingga nilai hanya dapat diubah oleh Administrator.');
       return { success: false, error: 'Sidang sudah selesai dan terkunci.' };
     }
 
@@ -1063,18 +1063,28 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     const computed = computeSidangAssessment(nextPartial, resolvedSeminarScore);
+    const allExaminersScored = Boolean(computed.ketua && computed.pembimbing && computed.komprehensif);
+    const shouldAutoComplete = allExaminersScored && item.status !== 'completed';
+    const nextStatus = allExaminersScored ? 'completed' : item.status;
 
     setSchedules(prev =>
       prev.map(s =>
         s.id === scheduleId
           ? {
               ...s,
+              status: nextStatus,
               seminarScore: s.seminarScore ?? resolvedSeminarScore,
               sidangAssessment: computed,
             }
           : s
       )
     );
+
+    if (shouldAutoComplete) {
+      dbRepository.completeSchedule(scheduleId).catch(err => {
+        console.warn('DB auto-complete error', err);
+      });
+    }
 
     const roleLabel =
       examinerRole === 'ketua'
@@ -1083,11 +1093,25 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ? 'Pembimbing'
         : 'Penguji Komprehensif';
 
-    addToast(
-      'success',
-      'Nilai Sidang Disimpan',
-      `Penilaian ${roleLabel} untuk ${item.studentName} berhasil disimpan. Total Nilai Akhir sementara: ${computed.totalNilaiAkhir.toFixed(2)} (Grade ${computed.grade}).`
-    );
+    if (shouldAutoComplete) {
+      addToast(
+        'success',
+        'Sidang Otomatis Selesai!',
+        `Penilaian ${roleLabel} untuk ${item.studentName} disimpan. Seluruh penguji telah input nilai — status Sidang otomatis Selesai! Total Nilai Akhir: ${computed.totalNilaiAkhir.toFixed(2)} (Grade ${computed.grade}).`
+      );
+    } else if (item.status === 'completed' && role === 'admin') {
+      addToast(
+        'success',
+        'Nilai Sidang Diperbarui Admin',
+        `Nilai ${roleLabel} untuk ${item.studentName} berhasil diperbarui. Total Nilai Akhir: ${computed.totalNilaiAkhir.toFixed(2)} (Grade ${computed.grade}).`
+      );
+    } else {
+      addToast(
+        'success',
+        'Nilai Sidang Disimpan',
+        `Penilaian ${roleLabel} untuk ${item.studentName} berhasil disimpan. Total Nilai Akhir sementara: ${computed.totalNilaiAkhir.toFixed(2)} (Grade ${computed.grade}).`
+      );
+    }
 
     return { success: true };
   }, [schedules, role, currentLecturerId, addToast]);
@@ -1458,7 +1482,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'Hanya Dosen Reviewer yang berhak menilai seminar.' };
     }
 
-    if (item.status === 'completed' || item.seminarResult === 'lulus') {
+    if ((item.status === 'completed' || item.seminarResult === 'lulus') && role !== 'admin') {
       addToast('error', 'Seminar Sudah Selesai', 'Seminar yang sudah dinyatakan lulus bersifat baca-saja.');
       return { success: false, error: 'Seminar sudah selesai dan terkunci.' };
     }

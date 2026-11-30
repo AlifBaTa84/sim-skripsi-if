@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   CalendarCheck
 } from 'lucide-react';
+import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 export const MasterSlotWaktuView: React.FC = () => {
   const { timeSlots, schedules, addTimeSlot, updateTimeSlot, deleteTimeSlot, addToast } = useSchedule();
@@ -64,6 +65,16 @@ export const MasterSlotWaktuView: React.FC = () => {
       )
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
   }, [timeSlots, searchQuery]);
+
+  const {
+    currentPage,
+    setCurrentPage,
+    totalPages,
+    totalItems,
+    pageSize,
+    startIndex,
+    paginatedItems: paginatedSlots,
+  } = usePagination(sortedAndFilteredSlots, DEFAULT_PAGE_SIZE, searchQuery);
 
   const openCreateModal = () => {
     setEditingSlot(null);
@@ -255,7 +266,7 @@ export const MasterSlotWaktuView: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                sortedAndFilteredSlots.map((slot, index) => {
+                paginatedSlots.map((slot, index) => {
                   const usageCount = slotUsageStats[slot.id] || 0;
                   const duration = calculateDuration(slot.startTime, slot.endTime);
                   return (
@@ -263,11 +274,11 @@ export const MasterSlotWaktuView: React.FC = () => {
                       <td className="px-4 py-3 font-semibold text-slate-900">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center text-xs tracking-wider border border-indigo-200">
-                            S{index + 1}
+                            S{startIndex + index + 1}
                           </div>
                           <div>
                             <span className="font-bold text-slate-900 text-sm">{slot.label}</span>
-                            <span className="block text-xs text-slate-400 font-normal">Sesi Sidang ke-{index + 1}</span>
+                            <span className="block text-xs text-slate-400 font-normal">Sesi Sidang ke-{startIndex + index + 1}</span>
                           </div>
                         </div>
                       </td>
@@ -322,6 +333,15 @@ export const MasterSlotWaktuView: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={totalItems}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          itemLabel="slot waktu"
+        />
       </div>
 
       {/* Modal Tambah / Edit Slot Waktu */}

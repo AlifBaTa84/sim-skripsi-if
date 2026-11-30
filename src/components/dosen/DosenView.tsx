@@ -37,14 +37,12 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
     schedules, 
     rooms, 
     timeSlots,
-    completeSchedule,
     scheduledDates,
     matrixCardCountsByDate
   } = useSchedule();
 
   const [filterDate, setFilterDate] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const [completingItem, setCompletingItem] = useState<ScheduleItem | null>(null);
   const [gradingTarget, setGradingTarget] = useState<{ item: ScheduleItem; role: ExaminerGradingRole } | null>(null);
   const [seminarGradingTarget, setSeminarGradingTarget] = useState<ScheduleItem | null>(null);
 
@@ -676,30 +674,31 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                               <span>Sidang Selesai</span>
                             </span>
-                          </div>
-                        ) : isCurrentP1 ? (
-                          <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-indigo-50/50 border border-indigo-100 rounded-xl p-2.5">
-                            <div className="text-[11px] text-indigo-900 leading-tight">
-                              <span className="font-bold">Wewenang Ketua Penguji:</span> Selesaikan sidang setelah sesi berlangsung
-                            </div>
-                            <button
-                              onClick={() => setCompletingItem(item)}
-                              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-lg shadow-xs transition-colors shrink-0"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Nyatakan Sidang Selesai</span>
-                            </button>
+                            {item.sidangAssessment && (
+                              <span className="text-[11px] font-mono font-bold text-emerald-700">
+                                {item.sidangAssessment.totalNilaiAkhir.toFixed(2)} ({item.sidangAssessment.grade})
+                              </span>
+                            )}
                           </div>
                         ) : (
-                          <div className="w-full flex items-center justify-between text-xs text-slate-500 px-1">
-                            <span className="flex items-center gap-1.5 text-slate-600 font-medium text-[11px]">
-                              <Clock className="w-3.5 h-3.5 text-slate-400" />
-                              <span>Status: Terjadwal</span>
-                            </span>
-                            <span className="text-[11px] text-slate-400 italic">
-                              Penyelesaian oleh Ketua Penguji (P1)
-                            </span>
-                          </div>
+                          (() => {
+                            const scoredCount = [
+                              item.sidangAssessment?.ketua,
+                              item.sidangAssessment?.pembimbing,
+                              item.sidangAssessment?.komprehensif,
+                            ].filter(Boolean).length;
+                            return (
+                              <div className="w-full flex items-center justify-between text-xs text-slate-500 px-1">
+                                <span className="flex items-center gap-1.5 text-slate-600 font-medium text-[11px]">
+                                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                                  <span>Status: Terjadwal ({scoredCount}/3 nilai)</span>
+                                </span>
+                                <span className="text-[11px] text-slate-400 italic">
+                                  Otomatis selesai saat semua penguji input nilai
+                                </span>
+                              </div>
+                            );
+                          })()
                         )}
                       </div>
 
@@ -720,69 +719,6 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
           </div>
 
         </div>
-
-        {/* ── Modal Konfirmasi Selesaikan Sidang (Dosen Ketua Penguji) ── */}
-        {completingItem && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 my-auto">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center ring-4 ring-indigo-50">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <button
-                  onClick={() => setCompletingItem(null)}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Wewenang Dosen Ketua Penguji
-                </span>
-                <h3 className="text-lg font-bold text-slate-900 mt-1.5">
-                  Konfirmasi Sidang Selesai
-                </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Sebagai <strong>Ketua Penguji (P1)</strong>, Anda menyatakan bahwa pelaksanaan sidang skripsi untuk mahasiswa ini telah selesai dilaksanakan.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-                <div className="font-bold text-slate-900 uppercase">{completingItem.studentName}</div>
-                <div className="font-mono text-indigo-700 font-semibold">NIM: {completingItem.nim}</div>
-                <div className="text-slate-600 line-clamp-2 italic">"{completingItem.thesisTitle}"</div>
-              </div>
-
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span className="leading-relaxed">
-                  <strong>Perhatian:</strong> Setelah dinyatakan selesai, data Penguji 3 dan ruangan sidang akan <strong>terkunci permanen</strong> di database dan tidak dapat diubah kembali.
-                </span>
-              </div>
-
-              <div className="flex items-center justify-end gap-2.5 pt-2">
-                <button
-                  onClick={() => setCompletingItem(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  onClick={() => {
-                    completeSchedule(completingItem.id);
-                    setCompletingItem(null);
-                  }}
-                  className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Ya, Selesaikan Sidang</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* ── Modal Penilaian Sidang Skripsi (Per Peran Penguji) ── */}
         <SidangGradingModal
