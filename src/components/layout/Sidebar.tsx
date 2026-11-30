@@ -56,9 +56,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenDatabaseModal,
   onOpenChangePasswordModal,
 }) => {
-  const { role, setRole, schedules, lecturers, rooms, academicPeriods } = useSchedule();
+  const { role, setRole, schedules, lecturers, rooms, academicPeriods, currentStudentNim } = useSchedule();
   const { currentUser } = useAuth();
   const [isMasterOpen, setIsMasterOpen] = useState(true);
+
+  const studentItems = currentStudentNim
+    ? schedules.filter(s => s.nim === currentStudentNim)
+    : schedules.length > 0
+    ? [schedules[0]]
+    : [];
+  const hasScheduledSidang = studentItems.some(
+    s => (!s.activityType || s.activityType === 'sidang') && s.status === 'scheduled'
+  );
 
   const unassignedCount = schedules.filter(s => s.status === 'unassigned').length;
   const scheduledCount = schedules.filter(s => s.status === 'scheduled').length;
@@ -376,14 +385,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {!isCollapsed && <span className="flex-1 text-left truncate">Jadwal Sidang Saya</span>}
               </button>
 
-              <button
-                onClick={() => handleNavClick('mahasiswa-label')}
-                className={navBtn(currentNav === 'mahasiswa-label')}
-                title="Cetak Label Draft Sidang Skripsi (3 Penguji)"
-              >
-                <Tag className={`w-4 h-4 shrink-0 ${currentNav === 'mahasiswa-label' ? 'text-white' : 'text-indigo-400'}`} />
-                {!isCollapsed && <span className="flex-1 text-left truncate">Cetak Label Draft</span>}
-              </button>
+              {hasScheduledSidang && (
+                <button
+                  onClick={() => handleNavClick('mahasiswa-label')}
+                  className={navBtn(currentNav === 'mahasiswa-label')}
+                  title="Cetak Label Draft Sidang Skripsi (3 Penguji)"
+                >
+                  <Tag className={`w-4 h-4 shrink-0 ${currentNav === 'mahasiswa-label' ? 'text-white' : 'text-indigo-400'}`} />
+                  {!isCollapsed && <span className="flex-1 text-left truncate">Cetak Label Draft</span>}
+                </button>
+              )}
             </div>
           )}
 

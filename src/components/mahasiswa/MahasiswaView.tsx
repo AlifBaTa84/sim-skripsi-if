@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSchedule } from '../../context/ScheduleContext';
 import { ScheduleItem } from '../../types';
 import { 
@@ -17,7 +17,15 @@ import {
 import { formatIndonesianDate } from '../../utils/formatters';
 import { PrintDraftLabelModal } from './PrintDraftLabelModal';
 
-export const MahasiswaView: React.FC = () => {
+interface MahasiswaViewProps {
+  autoOpenSidangLabel?: boolean;
+  onCloseLabelPreview?: () => void;
+}
+
+export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
+  autoOpenSidangLabel = false,
+  onCloseLabelPreview,
+}) => {
   const { 
     currentStudentNim, 
     schedules, 
@@ -69,6 +77,13 @@ export const MahasiswaView: React.FC = () => {
   const p3 = sidangItem ? lecturerMap.get(sidangItem.examiner3Id) : undefined;
   const isSidangScheduled = sidangItem?.status === 'scheduled';
   const isSidangCompleted = sidangItem?.status === 'completed';
+
+  // Buka otomatis preview cetak label draft sidang jika diakses melalui menu sidebar "Cetak Label Draft"
+  useEffect(() => {
+    if (autoOpenSidangLabel && sidangItem && isSidangScheduled) {
+      setPrintTargetItem(sidangItem);
+    }
+  }, [autoOpenSidangLabel, sidangItem, isSidangScheduled]);
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -669,7 +684,12 @@ export const MahasiswaView: React.FC = () => {
           rooms={rooms}
           timeSlots={timeSlots}
           isOpen={!!printTargetItem}
-          onClose={() => setPrintTargetItem(null)}
+          onClose={() => {
+            setPrintTargetItem(null);
+            if (autoOpenSidangLabel && onCloseLabelPreview) {
+              onCloseLabelPreview();
+            }
+          }}
         />
       )}
 

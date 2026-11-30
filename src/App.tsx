@@ -172,8 +172,15 @@ const AuthenticatedDashboard: React.FC = () => {
 
       // ─ Mahasiswa Views ────────────────────────────────────────────────────
       case 'mahasiswa-jadwal':
-      case 'mahasiswa-label':
         return <MahasiswaView />;
+
+      case 'mahasiswa-label':
+        return (
+          <MahasiswaView
+            autoOpenSidangLabel={true}
+            onCloseLabelPreview={() => handleSelectNav('mahasiswa-jadwal')}
+          />
+        );
 
       // ─ Fallback ───────────────────────────────────────────────────────────
       default:
