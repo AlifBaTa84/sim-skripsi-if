@@ -17,7 +17,8 @@ import {
   Trash2,
   Plus,
   ExternalLink,
-  Eye
+  Eye,
+  IdCard
 } from 'lucide-react';
 import { Lecturer } from '../../types';
 import { AdminResetPasswordModal, ResetTargetUser } from '../admin/AdminResetPasswordModal';
@@ -25,6 +26,7 @@ import { EditLecturerModal } from './EditLecturerModal';
 import { DeleteLecturerModal } from './DeleteLecturerModal';
 import { AddLecturerModal } from './AddLecturerModal';
 import { LecturerExamDetailModal } from './LecturerExamDetailModal';
+import { LecturerProfileDetailModal } from './LecturerProfileDetailModal';
 
 export const MasterDosenView: React.FC = () => {
   const { lecturers, schedules } = useSchedule();
@@ -35,6 +37,12 @@ export const MasterDosenView: React.FC = () => {
   const [editingLecturer, setEditingLecturer] = useState<Lecturer | null>(null);
   const [deletingLecturer, setDeletingLecturer] = useState<Lecturer | null>(null);
   const [selectedDetailLecturer, setSelectedDetailLecturer] = useState<Lecturer | null>(null);
+  const [selectedProfileLecturer, setSelectedProfileLecturer] = useState<(Lecturer & {
+    assignedAsP1?: number;
+    assignedAsP2?: number;
+    assignedAsP3?: number;
+    totalAssigned?: number;
+  }) | null>(null);
   const [resetTarget, setResetTarget] = useState<ResetTargetUser | null>(null);
 
   // Compute stats per lecturer (termasuk status scheduled dan completed)
@@ -314,8 +322,19 @@ export const MasterDosenView: React.FC = () => {
 
                     {/* Actions (Detail, Edit, Hapus, Reset Sandi) */}
                     <td className="px-4 py-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {/* 0. Detail Penugasan Ujian */}
+                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                        {/* 0A. Detail Data Dosen */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProfileLecturer(lec)}
+                          className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors shadow-2xs"
+                          title="Lihat Detail Data Lengkap Dosen Ini"
+                        >
+                          <IdCard className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Detail Data</span>
+                        </button>
+
+                        {/* 0B. Detail Penugasan Ujian */}
                         <button
                           type="button"
                           onClick={() => setSelectedDetailLecturer(lec)}
@@ -323,7 +342,7 @@ export const MasterDosenView: React.FC = () => {
                           title="Lihat Detail Penugasan Ujian Dosen Ini"
                         >
                           <Eye className="w-3.5 h-3.5 text-indigo-600" />
-                          <span>Detail</span>
+                          <span>Penugasan</span>
                         </button>
 
                         {/* 1. Edit */}
@@ -416,6 +435,17 @@ export const MasterDosenView: React.FC = () => {
           isOpen={!!selectedDetailLecturer}
           onClose={() => setSelectedDetailLecturer(null)}
           lecturer={selectedDetailLecturer}
+        />
+      )}
+
+      {/* Lecturer Profile Detail Modal (Detail Data Dosen) */}
+      {selectedProfileLecturer && (
+        <LecturerProfileDetailModal
+          isOpen={!!selectedProfileLecturer}
+          onClose={() => setSelectedProfileLecturer(null)}
+          lecturer={selectedProfileLecturer}
+          onEdit={(lec) => setEditingLecturer(lec)}
+          onViewAssignments={(lec) => setSelectedDetailLecturer(lec)}
         />
       )}
     </div>
