@@ -234,7 +234,7 @@ export const SeminarGradingModal: React.FC<SeminarGradingModalProps> = ({
                       : 'bg-rose-600 text-white border-rose-700'
                   }`}
                 >
-                  {liveResult.grade === 'TIDAK_LULUS' ? 'TIDAK LULUS' : `Grade ${liveResult.grade}`}
+                  {liveResult.isPassed ? 'LULUS' : 'TIDAK LULUS'}
                 </span>
               </div>
               <div className="mt-2">
