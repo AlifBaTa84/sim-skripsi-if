@@ -1,10 +1,26 @@
 import {
+  SeminarAssessment,
+  SeminarGrade,
   SidangAssessment,
   SidangGrade,
   SidangKetuaScore,
   SidangKomprehensifScore,
   SidangPembimbingScore,
 } from '../types';
+
+/**
+ * Bobot Penilaian Seminar Proposal/Kemajuan (sesuai lembar Nilai Seminar)
+ * - Presentasi: 20%
+ * - Penguasaan Materi: 30%
+ * - Penulisan: 35%
+ * - Hasil Akhir: 15%
+ */
+export const SEMINAR_WEIGHTS = {
+  presentasi: 0.2,
+  penguasaanMateri: 0.3,
+  penulisan: 0.35,
+  hasilAkhir: 0.15,
+} as const;
 
 /**
  * Bobot Penilaian Sidang Skripsi (sesuai template Excel NILAI AKHIR SKRIPSI)
@@ -54,6 +70,50 @@ export function round2(val: number): number {
 export function clampScore(val: number): number {
   if (!Number.isFinite(val)) return 0;
   return Math.max(0, Math.min(100, val));
+}
+
+export function calculateSeminarGrade(nilaiAkhir: number): SeminarGrade {
+  if (nilaiAkhir >= 80) return 'A';
+  if (nilaiAkhir >= 70) return 'B';
+  if (nilaiAkhir >= 60) return 'C';
+  return 'TIDAK_LULUS';
+}
+
+export function calculateSeminarScore(
+  presentasi: number,
+  penguasaanMateri: number,
+  penulisan: number,
+  hasilAkhir: number,
+  feedback?: string,
+  submittedBy?: string
+): SeminarAssessment {
+  const p = clampScore(presentasi);
+  const pm = clampScore(penguasaanMateri);
+  const pn = clampScore(penulisan);
+  const ha = clampScore(hasilAkhir);
+
+  const nilaiAkhir = round2(
+    p * SEMINAR_WEIGHTS.presentasi +
+      pm * SEMINAR_WEIGHTS.penguasaanMateri +
+      pn * SEMINAR_WEIGHTS.penulisan +
+      ha * SEMINAR_WEIGHTS.hasilAkhir
+  );
+
+  const grade = calculateSeminarGrade(nilaiAkhir);
+  const isPassed = nilaiAkhir >= 60;
+
+  return {
+    presentasi: p,
+    penguasaanMateri: pm,
+    penulisan: pn,
+    hasilAkhir: ha,
+    nilaiAkhir,
+    grade,
+    isPassed,
+    feedback,
+    submittedAt: new Date().toISOString(),
+    submittedBy,
+  };
 }
 
 export function calculateKetuaScore(

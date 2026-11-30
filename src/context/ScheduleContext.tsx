@@ -9,6 +9,7 @@ import {
   ImportedStudentRow,
   AcademicPeriod,
   SeminarHistoryItem,
+  SeminarAssessment,
   SidangKetuaScore,
   SidangPembimbingScore,
   SidangKomprehensifScore
@@ -135,7 +136,8 @@ interface ScheduleContextType {
     timeSlotId: string,
     roomId: string
   ) => { success: boolean; reasons?: string[] };
-  recordSeminarResult: (itemId: string, result: 'lulus' | 'belum_lulus', score?: number, feedback?: string) => { success: boolean; error?: string };
+  recordSeminarResult: (itemId: string, result: 'lulus' | 'belum_lulus', score?: number, feedback?: string, assessment?: SeminarAssessment) => { success: boolean; error?: string };
+  saveSeminarAssessment: (itemId: string, assessment: SeminarAssessment) => { success: boolean; error?: string };
   rescheduleSeminar: (itemId: string) => { success: boolean; error?: string };
   validateSidangEligibility: (studentNim: string) => { 
     eligible: boolean; 
@@ -1317,7 +1319,8 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     itemId: string,
     result: 'lulus' | 'belum_lulus',
     score?: number,
-    feedback?: string
+    feedback?: string,
+    assessment?: SeminarAssessment
   ): { success: boolean; error?: string } => {
     const item = schedules.find(s => s.id === itemId);
     if (!item) return { success: false, error: 'Data seminar tidak ditemukan.' };
@@ -1337,6 +1340,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             seminarResult: result,
             isSeminarPassed: isLulus,
             seminarScore: finalScore,
+            seminarAssessment: assessment || s.seminarAssessment,
             status: (isLulus ? 'completed' : 'unassigned') as 'completed' | 'unassigned',
             seminarStatus: (isLulus ? 'selesai' : 'terdaftar') as any,
             notes: feedback || s.notes,
@@ -1438,6 +1442,30 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return { success: true };
   }, [schedules, addToast, activePeriod, academicPeriods, lecturers]);
+
+  // Simpan Penilaian Seminar Skripsi oleh Dosen Reviewer (Role Dosen)
+  const saveSeminarAssessment = useCallback((
+    itemId: string,
+    assessment: SeminarAssessment
+  ): { success: boolean; error?: string } => {
+    const item = schedules.find(s => s.id === itemId);
+    if (!item || item.activityType !== 'seminar') {
+      return { success: false, error: 'Data seminar tidak ditemukan.' };
+    }
+
+    if (role === 'dosen' && currentLecturerId && item.examiner1Id !== currentLecturerId) {
+      addToast('error', 'Akses Ditolak', 'Penilaian Seminar hanya berhak dilakukan oleh Dosen Reviewer.');
+      return { success: false, error: 'Hanya Dosen Reviewer yang berhak menilai seminar.' };
+    }
+
+    if (item.status === 'completed' || item.seminarResult === 'lulus') {
+      addToast('error', 'Seminar Sudah Selesai', 'Seminar yang sudah dinyatakan lulus bersifat baca-saja.');
+      return { success: false, error: 'Seminar sudah selesai dan terkunci.' };
+    }
+
+    const result: 'lulus' | 'belum_lulus' = assessment.nilaiAkhir >= 60 ? 'lulus' : 'belum_lulus';
+    return recordSeminarResult(itemId, result, assessment.nilaiAkhir, assessment.feedback, assessment);
+  }, [schedules, role, currentLecturerId, recordSeminarResult, addToast]);
 
   // Menjadwalkan Ulang Seminar yang Belum Lulus (Aturan 2.2: same_schedule)
   const rescheduleSeminar = useCallback((itemId: string): { success: boolean; error?: string } => {
@@ -2176,6 +2204,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         assignSeminarReviewer,
         assignSeminarReviewerAndSchedule,
         recordSeminarResult,
+        saveSeminarAssessment,
         rescheduleSeminar,
         validateSidangEligibility,
         toasts,

@@ -99,7 +99,23 @@ export interface ScheduleItem {
   roomId: string | null;
   status: 'unassigned' | 'scheduled' | 'completed';
   notes?: string;
+  seminarAssessment?: SeminarAssessment;
   sidangAssessment?: SidangAssessment;
+}
+
+export type SeminarGrade = 'A' | 'B' | 'C' | 'TIDAK_LULUS';
+
+export interface SeminarAssessment {
+  presentasi: number;        // Bobot 0.20 (20%)
+  penguasaanMateri: number;  // Bobot 0.30 (30%)
+  penulisan: number;         // Bobot 0.35 (35%)
+  hasilAkhir: number;        // Bobot 0.15 (15%)
+  nilaiAkhir: number;        // Hasil perhitungan otomatis
+  grade: SeminarGrade;       // A (>=80), B (70-79.99), C (60-69.99), TIDAK_LULUS (<60)
+  isPassed: boolean;         // nilaiAkhir >= 60
+  feedback?: string;
+  submittedAt?: string;
+  submittedBy?: string;
 }
 
 export interface SidangKetuaScore {
