@@ -221,29 +221,6 @@ export const ImportStudentsView: React.FC<ImportStudentsViewProps> = ({ onSucces
         </div>
       )}
 
-      {/* ── Business Pipeline Architecture Banner ── */}
-      <div className="bg-gradient-to-r from-emerald-50/90 to-teal-50/60 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-950 shadow-xs">
-        <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <Info className="w-4 h-4" />
-          </div>
-          <div className="space-y-1 leading-relaxed">
-            <span className="font-bold text-sm text-emerald-900 block">
-              Konsep Sumber Data Tunggal (Seminar ➔ Sidang Otomatis):
-            </span>
-            <p className="text-emerald-900">
-              1. <strong>Impor Mahasiswa Seminar</strong>: Administrator mengimpor data pendaftar Seminar (NIM, Nama, Judul, Jenis, Pembimbing). Akun pengguna mahasiswa otomatis diterbitkan.
-            </p>
-            <p className="text-emerald-900">
-              2. <strong>Penjadwalan Seminar</strong>: Dosen Reviewer dipilih langsung oleh Administrator pada Papan Jadwal.
-            </p>
-            <p className="text-emerald-900">
-              3. <strong>Pencatatan Hasil &amp; Auto-Provision Sidang</strong>: Ketika mahasiswa dinyatakan <strong>Lulus Seminar</strong>, sistem secara otomatis membuat pengajuan sidang di database dan kartu sidang <strong>langsung aktif di antrean Sidang</strong> dengan Ketua Penguji terkunci dari Reviewer Seminar dan Pembimbing terkunci dari Seminar.
-            </p>
-          </div>
-        </div>
-      </div>
-
       {/* ── Upload Area Card ── */}
       {parsedRows.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-8">
