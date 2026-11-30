@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { auditAllSchedules } from '../../utils/conflictChecker';
+import { NotificationBell } from '../shared/NotificationBell';
 
 interface TopbarProps {
   currentNav: string;
@@ -202,6 +203,8 @@ export const Topbar: React.FC<TopbarProps> = ({
                   )}
                 </div>
               </div>
+
+              <NotificationBell />
 
               {onOpenChangePasswordModal && (
                 <button

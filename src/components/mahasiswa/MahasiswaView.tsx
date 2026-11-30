@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { formatIndonesianDate } from '../../utils/formatters';
 import { PrintDraftLabelModal } from './PrintDraftLabelModal';
+import { ScheduleReminderBanner } from '../shared/ScheduleReminderBanner';
 
 interface MahasiswaViewProps {
   autoOpenSidangLabel?: boolean;
@@ -180,6 +181,9 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
         </div>
 
       </div>
+
+      {/* ── Reminder Jadwal Mahasiswa ── */}
+      <ScheduleReminderBanner />
 
       {/* ═══════════════════════════════════════════════════════════════════════
           BAGIAN 1: INFORMASI SEMINAR PROPOSAL / KEMAJUAN

@@ -25,6 +25,7 @@ import { CalendarDatePicker } from '../shared/CalendarDatePicker';
 import { ScheduleItem } from '../../types';
 import { SidangGradingModal, ExaminerGradingRole } from './SidangGradingModal';
 import { SeminarGradingModal } from './SeminarGradingModal';
+import { ScheduleReminderBanner } from '../shared/ScheduleReminderBanner';
 
 export interface DosenViewProps {
   viewMode?: 'personal' | 'master';
@@ -169,6 +170,9 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
           </div>
 
         </div>
+
+        {/* ── Reminder Jadwal Dosen ── */}
+        <ScheduleReminderBanner />
 
         {/* ── B. KPI Cards (4 cards) ── */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
