@@ -153,7 +153,7 @@ export const MahasiswaView: React.FC = () => {
               <span>Cetak Label Draft Seminar</span>
             </button>
           )}
-          {sidangItem && (isSidangScheduled || isSidangCompleted) && (
+          {sidangItem && isSidangScheduled && (
             <button
               onClick={() => setPrintTargetItem(sidangItem)}
               className="flex items-center gap-2 h-10 px-5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-600/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
@@ -415,6 +415,33 @@ export const MahasiswaView: React.FC = () => {
           </div>
         </div>
 
+        {isSidangCompleted ? (
+          <div className="bg-emerald-50/80 rounded-2xl p-5 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-bold text-emerald-900">Sidang Skripsi Telah Selesai</h4>
+                <p className="text-xs text-emerald-800 leading-relaxed">
+                  Penguji 1 (Ketua): <strong>{p1?.name || sidangItem.reviewerName || '-'}</strong> • Penguji 2 (Pembimbing):{' '}
+                  <strong>{p2?.name || sidangItem.advisorName || '-'}</strong> • Penguji 3:{' '}
+                  <strong>{p3?.name || '-'}</strong>
+                </p>
+                {sidangItem.date && (
+                  <p className="text-[11px] text-emerald-700">
+                    Dilaksanakan pada {formatIndonesianDate(sidangItem.date)}
+                    {sidSlot?.label ? ` • ${sidSlot.label} WIB` : ''}
+                    {sidRoom?.name ? ` • Ruang ${sidRoom.name}` : ''}
+                  </p>
+                )}
+              </div>
+            </div>
+            <span className="text-xs font-bold text-emerald-800 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 self-start sm:self-auto shrink-0">
+              ✓ Selesai
+            </span>
+          </div>
+        ) : (
         <div className="space-y-6">
               {/* Main Schedule Spotlight Card Sidang */}
               <div className="bg-gradient-to-br from-indigo-900 via-indigo-800 to-slate-900 rounded-2xl p-6 md:p-7 text-white shadow-lg relative overflow-hidden">
@@ -629,6 +656,7 @@ export const MahasiswaView: React.FC = () => {
                 </div>
               </div>
         </div>
+        )}
       </div>
       )}
       </div>
