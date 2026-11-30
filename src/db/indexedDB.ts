@@ -16,6 +16,8 @@ import {
   PeriodeAkademikRecord,
   PendaftaranSeminarRecord,
   PelaksanaanSeminarRecord,
+  BidangKeahlianRecord,
+  DosenKeahlianRecord,
 } from './types';
 import {
   INITIAL_LECTURERS,
@@ -26,11 +28,13 @@ import {
 } from '../data/mockData';
 
 const DB_NAME = 'sim_sidang_relational_db';
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 export const STORES = {
   PERIODE_AKADEMIK: 'periode_akademik',
   DOSEN: 'dosen',
+  BIDANG_KEAHLIAN: 'bidang_keahlian',
+  DOSEN_KEAHLIAN: 'dosen_keahlian',
   MAHASISWA: 'mahasiswa',
   RUANGAN: 'ruangan',
   SLOT_WAKTU: 'slot_waktu',
@@ -74,9 +78,23 @@ class RelationalDatabaseEngine {
         // 1. Store Dosen
         if (!db.objectStoreNames.contains(STORES.DOSEN)) {
           const dosenStore = db.createObjectStore(STORES.DOSEN, { keyPath: 'id' });
-          dosenStore.createIndex('nidn', 'nidn', { unique: true });
+          dosenStore.createIndex('nip', 'nip', { unique: false });
+          dosenStore.createIndex('nidn', 'nidn', { unique: false });
           dosenStore.createIndex('kode', 'kode', { unique: true });
           dosenStore.createIndex('email', 'email', { unique: true });
+        }
+
+        // 1B. Store Bidang Keahlian & Relasi Dosen-Keahlian (3NF)
+        if (!db.objectStoreNames.contains(STORES.BIDANG_KEAHLIAN)) {
+          const bkStore = db.createObjectStore(STORES.BIDANG_KEAHLIAN, { keyPath: 'id' });
+          bkStore.createIndex('nama', 'nama', { unique: true });
+        }
+
+        if (!db.objectStoreNames.contains(STORES.DOSEN_KEAHLIAN)) {
+          const dkStore = db.createObjectStore(STORES.DOSEN_KEAHLIAN, { keyPath: 'id' });
+          dkStore.createIndex('dosen_id', 'dosen_id', { unique: false });
+          dkStore.createIndex('bidang_keahlian_id', 'bidang_keahlian_id', { unique: false });
+          dkStore.createIndex('uq_dosen_keahlian', ['dosen_id', 'bidang_keahlian_id'], { unique: true });
         }
 
         // 2. Store Mahasiswa
@@ -221,18 +239,49 @@ class RelationalDatabaseEngine {
       updated_at: p.updatedAt || now,
     }));
 
-    // 1. Seed Dosen
+    // 1. Seed Dosen & Relasi Bidang Keahlian
     const dosenList: DosenRecord[] = INITIAL_LECTURERS.map((l) => ({
       id: l.id,
+      nip: l.nip,
       nidn: l.nidn,
       nama: l.name,
       kode: l.code,
       program_studi: l.department,
       email: l.email,
+      keahlian: l.expertise || [],
+      profil_sinta_url: l.sintaUrl,
+      google_scholar_url: l.scholarUrl,
+      foto_url: l.photoUrl,
       is_active: true,
       created_at: now,
       updated_at: now,
     }));
+
+    const bidangMap = new Map<string, BidangKeahlianRecord>();
+    const dosenKeahlianList: DosenKeahlianRecord[] = [];
+    INITIAL_LECTURERS.forEach((l) => {
+      (l.expertise || []).forEach((skill) => {
+        const clean = skill.trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        let bk = bidangMap.get(key);
+        if (!bk) {
+          bk = {
+            id: `bk-${key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+            nama: clean,
+            created_at: now,
+          };
+          bidangMap.set(key, bk);
+        }
+        dosenKeahlianList.push({
+          id: `dk-${l.id}-${bk.id}`,
+          dosen_id: l.id,
+          bidang_keahlian_id: bk.id,
+          created_at: now,
+        });
+      });
+    });
+    const bidangKeahlianList = Array.from(bidangMap.values());
 
     // 2. Seed Ruangan
     const ruanganList: RuanganRecord[] = INITIAL_ROOMS.map((r) => ({
@@ -489,6 +538,8 @@ class RelationalDatabaseEngine {
       [
         STORES.PERIODE_AKADEMIK,
         STORES.DOSEN,
+        STORES.BIDANG_KEAHLIAN,
+        STORES.DOSEN_KEAHLIAN,
         STORES.RUANGAN,
         STORES.SLOT_WAKTU,
         STORES.MAHASISWA,
@@ -503,6 +554,8 @@ class RelationalDatabaseEngine {
 
     periodeList.forEach((p) => tx.objectStore(STORES.PERIODE_AKADEMIK).put(p));
     dosenList.forEach((d) => tx.objectStore(STORES.DOSEN).put(d));
+    bidangKeahlianList.forEach((bk) => tx.objectStore(STORES.BIDANG_KEAHLIAN).put(bk));
+    dosenKeahlianList.forEach((dk) => tx.objectStore(STORES.DOSEN_KEAHLIAN).put(dk));
     ruanganList.forEach((r) => tx.objectStore(STORES.RUANGAN).put(r));
     slotList.forEach((s) => tx.objectStore(STORES.SLOT_WAKTU).put(s));
     mhsList.forEach((m) => tx.objectStore(STORES.MAHASISWA).put(m));

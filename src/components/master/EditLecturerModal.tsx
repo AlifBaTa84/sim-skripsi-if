@@ -11,7 +11,9 @@ import {
   Camera, 
   Upload, 
   Trash2,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Sparkles,
+  Link2
 } from 'lucide-react';
 import { Lecturer } from '../../types';
 import { useSchedule } from '../../context/ScheduleContext';
@@ -31,18 +33,26 @@ export const EditLecturerModal: React.FC<EditLecturerModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
+  const [nip, setNip] = useState('');
   const [nidn, setNidn] = useState('');
   const [department, setDepartment] = useState('Teknik Informatika');
   const [email, setEmail] = useState('');
+  const [expertiseInput, setExpertiseInput] = useState('');
+  const [sintaUrl, setSintaUrl] = useState('');
+  const [scholarUrl, setScholarUrl] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (lecturer) {
       setName(lecturer.name || '');
+      setNip(lecturer.nip || '');
       setNidn(lecturer.nidn || '');
       setDepartment(lecturer.department || 'Teknik Informatika');
       setEmail(lecturer.email || '');
+      setExpertiseInput((lecturer.expertise || []).join('; '));
+      setSintaUrl(lecturer.sintaUrl || '');
+      setScholarUrl(lecturer.scholarUrl || '');
       setPhotoUrl(lecturer.photoUrl);
       setError(null);
     }
@@ -88,23 +98,34 @@ export const EditLecturerModal: React.FC<EditLecturerModalProps> = ({
 
     // Validation
     const trimmedName = name.trim();
+    const trimmedNip = nip.trim();
     const trimmedNidn = nidn.trim();
     const trimmedEmail = email.trim();
     const trimmedDept = department.trim();
+    const parsedExpertise = expertiseInput
+      .split(/[;,]/)
+      .map(s => s.trim())
+      .filter(Boolean);
 
-    if (!trimmedNidn) {
-      setError('Nomor Induk Dosen Nasional (NIDN) wajib diisi.');
-      return;
+    if (trimmedNip) {
+      const duplicateNip = lecturers.find(l => l.id !== lecturer.id && l.nip && l.nip === trimmedNip);
+      if (duplicateNip) {
+        setError(`NIP "${trimmedNip}" telah terdaftar atas nama ${duplicateNip.name}.`);
+        return;
+      }
     }
-    if (!/^\d+$/.test(trimmedNidn)) {
-      setError('NIDN hanya boleh terdiri dari karakter angka.');
-      return;
-    }
-    // Check NIDN uniqueness among other lecturers
-    const duplicateNidn = lecturers.find(l => l.id !== lecturer.id && l.nidn === trimmedNidn);
-    if (duplicateNidn) {
-      setError(`NIDN "${trimmedNidn}" telah terdaftar atas nama ${duplicateNidn.name}.`);
-      return;
+
+    if (trimmedNidn) {
+      if (!/^\d+$/.test(trimmedNidn)) {
+        setError('NIDN hanya boleh terdiri dari karakter angka.');
+        return;
+      }
+      // Check NIDN uniqueness among other lecturers
+      const duplicateNidn = lecturers.find(l => l.id !== lecturer.id && l.nidn && l.nidn === trimmedNidn);
+      if (duplicateNidn) {
+        setError(`NIDN "${trimmedNidn}" telah terdaftar atas nama ${duplicateNidn.name}.`);
+        return;
+      }
     }
 
     if (!trimmedName || trimmedName.length < 3) {
@@ -129,10 +150,14 @@ export const EditLecturerModal: React.FC<EditLecturerModalProps> = ({
 
     // Execute update
     updateLecturer(lecturer.id, {
+      nip: trimmedNip || undefined,
       nidn: trimmedNidn,
       name: trimmedName,
       department: trimmedDept,
       email: trimmedEmail,
+      expertise: parsedExpertise,
+      sintaUrl: sintaUrl.trim() || undefined,
+      scholarUrl: scholarUrl.trim() || undefined,
       photoUrl: photoUrl || undefined,
     });
 
@@ -247,20 +272,35 @@ export const EditLecturerModal: React.FC<EditLecturerModalProps> = ({
             </div>
           </div>
 
-          {/* 1. NIDN */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <Hash className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Nomor Induk Dosen Nasional (NIDN) *</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={nidn}
-              onChange={(e) => setNidn(e.target.value)}
-              placeholder="Contoh: 0427048501"
-              className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono transition-all"
-            />
+          {/* 1. NIP & NIDN */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-indigo-600" />
+                <span>NIP</span>
+              </label>
+              <input
+                type="text"
+                value={nip}
+                onChange={(e) => setNip(e.target.value)}
+                placeholder="Contoh: 4127.70.06.005"
+                className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono transition-all"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-indigo-600" />
+                <span>NIDN</span>
+              </label>
+              <input
+                type="text"
+                value={nidn}
+                onChange={(e) => setNidn(e.target.value)}
+                placeholder="Contoh: 0401037901"
+                className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono transition-all"
+              />
+            </div>
           </div>
 
           {/* 2. Nama Lengkap & Gelar */}
@@ -308,9 +348,54 @@ export const EditLecturerModal: React.FC<EditLecturerModalProps> = ({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Contoh: dian.dharmayanti@email.ac.id"
+              placeholder="Contoh: dian.dharmayanti@email.unikom.ac.id"
               className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono"
             />
+          </div>
+
+          {/* 5. Bidang Keahlian */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Bidang Keahlian (pisahkan dengan ;)</span>
+            </label>
+            <input
+              type="text"
+              value={expertiseInput}
+              onChange={(e) => setExpertiseInput(e.target.value)}
+              placeholder="Contoh: Software Engineering; Data Mining; Basis Data"
+              className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          {/* 6. Profil SINTA & Google Scholar */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Profil SINTA (URL)</span>
+              </label>
+              <input
+                type="url"
+                value={sintaUrl}
+                onChange={(e) => setSintaUrl(e.target.value)}
+                placeholder="https://sinta.kemdiktisaintek.go.id/..."
+                className="w-full h-10 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Google Scholar (URL)</span>
+              </label>
+              <input
+                type="url"
+                value={scholarUrl}
+                onChange={(e) => setScholarUrl(e.target.value)}
+                placeholder="https://scholar.google.com/citations?user=..."
+                className="w-full h-10 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono"
+              />
+            </div>
           </div>
 
           {/* Buttons Footer */}

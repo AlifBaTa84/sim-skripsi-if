@@ -11,7 +11,9 @@ import {
   Camera, 
   Upload, 
   Trash2,
-  Tag
+  Tag,
+  Sparkles,
+  Link2
 } from 'lucide-react';
 import { useSchedule } from '../../context/ScheduleContext';
 
@@ -29,9 +31,13 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
 
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [nip, setNip] = useState('');
   const [nidn, setNidn] = useState('');
   const [department, setDepartment] = useState('Teknik Informatika');
   const [email, setEmail] = useState('');
+  const [expertiseInput, setExpertiseInput] = useState('');
+  const [sintaUrl, setSintaUrl] = useState('');
+  const [scholarUrl, setScholarUrl] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,9 +77,13 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
   const resetForm = () => {
     setCode('');
     setName('');
+    setNip('');
     setNidn('');
     setDepartment('Teknik Informatika');
     setEmail('');
+    setExpertiseInput('');
+    setSintaUrl('');
+    setScholarUrl('');
     setPhotoUrl(undefined);
     setError(null);
   };
@@ -89,9 +99,14 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
 
     const trimmedCode = code.trim().toUpperCase();
     const trimmedName = name.trim();
+    const trimmedNip = nip.trim();
     const trimmedNidn = nidn.trim();
     const trimmedEmail = email.trim();
     const trimmedDept = department.trim();
+    const parsedExpertise = expertiseInput
+      .split(/[;,]/)
+      .map(s => s.trim())
+      .filter(Boolean);
 
     // 1. Validasi Kode Dosen
     if (!trimmedCode) {
@@ -108,19 +123,26 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
       return;
     }
 
-    // 2. Validasi NIDN
-    if (!trimmedNidn) {
-      setError('Nomor Induk Dosen Nasional (NIDN) wajib diisi.');
-      return;
+    // 2. Validasi NIP (opsional, unik jika diisi)
+    if (trimmedNip) {
+      const duplicateNip = lecturers.find(l => l.nip && l.nip === trimmedNip);
+      if (duplicateNip) {
+        setError(`NIP "${trimmedNip}" telah terdaftar atas nama ${duplicateNip.name}.`);
+        return;
+      }
     }
-    if (!/^\d+$/.test(trimmedNidn)) {
-      setError('NIDN hanya boleh terdiri dari karakter angka.');
-      return;
-    }
-    const duplicateNidn = lecturers.find(l => l.nidn === trimmedNidn);
-    if (duplicateNidn) {
-      setError(`NIDN "${trimmedNidn}" telah terdaftar atas nama ${duplicateNidn.name}.`);
-      return;
+
+    // 3. Validasi NIDN (opsional jika belum tersedia, validasi angka & unik jika diisi)
+    if (trimmedNidn) {
+      if (!/^\d+$/.test(trimmedNidn)) {
+        setError('NIDN hanya boleh terdiri dari karakter angka.');
+        return;
+      }
+      const duplicateNidn = lecturers.find(l => l.nidn && l.nidn === trimmedNidn);
+      if (duplicateNidn) {
+        setError(`NIDN "${trimmedNidn}" telah terdaftar atas nama ${duplicateNidn.name}.`);
+        return;
+      }
     }
 
     // 3. Validasi Nama Lengkap
@@ -154,10 +176,14 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
     // Simpan Dosen Baru
     addLecturer({
       code: trimmedCode,
+      nip: trimmedNip || undefined,
       nidn: trimmedNidn,
       name: trimmedName,
       department: trimmedDept,
       email: trimmedEmail,
+      expertise: parsedExpertise,
+      sintaUrl: sintaUrl.trim() || undefined,
+      scholarUrl: scholarUrl.trim() || undefined,
       photoUrl: photoUrl || undefined,
     });
 
@@ -268,13 +294,13 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
             </div>
           </div>
 
-          {/* Grid 2 Kolom: Kode Dosen & NIDN */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Grid 3 Kolom: Kode Dosen, NIP & NIDN */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* 1. Kode Dosen */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 <Tag className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Kode Dosen (Inisial) *</span>
+                <span>Kode Dosen *</span>
               </label>
               <input
                 type="text"
@@ -282,23 +308,37 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
                 maxLength={5}
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="Contoh: BR / DW"
+                placeholder="Contoh: AMB"
                 className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono font-bold uppercase transition-all"
               />
             </div>
 
-            {/* 2. NIDN */}
+            {/* 2. NIP */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                 <Hash className="w-3.5 h-3.5 text-indigo-600" />
-                <span>NIDN *</span>
+                <span>NIP</span>
               </label>
               <input
                 type="text"
-                required
+                value={nip}
+                onChange={(e) => setNip(e.target.value)}
+                placeholder="4127.70.06.024"
+                className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono transition-all"
+              />
+            </div>
+
+            {/* 3. NIDN */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Hash className="w-3.5 h-3.5 text-indigo-600" />
+                <span>NIDN</span>
+              </label>
+              <input
+                type="text"
                 value={nidn}
                 onChange={(e) => setNidn(e.target.value)}
-                placeholder="Contoh: 0418057901"
+                placeholder="0405068601"
                 className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono transition-all"
               />
             </div>
@@ -349,9 +389,54 @@ export const AddLecturerModal: React.FC<AddLecturerModalProps> = ({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Contoh: budi.rahardjo@email.ac.id"
+              placeholder="Contoh: adam@email.unikom.ac.id"
               className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono"
             />
+          </div>
+
+          {/* 6. Bidang Keahlian */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Bidang Keahlian (pisahkan dengan ;)</span>
+            </label>
+            <input
+              type="text"
+              value={expertiseInput}
+              onChange={(e) => setExpertiseInput(e.target.value)}
+              placeholder="Contoh: Software Engineering; Machine Learning; Data Mining"
+              className="w-full h-10 px-3.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+            />
+          </div>
+
+          {/* 7. Profil SINTA & Google Scholar */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Profil SINTA (URL)</span>
+              </label>
+              <input
+                type="url"
+                value={sintaUrl}
+                onChange={(e) => setSintaUrl(e.target.value)}
+                placeholder="https://sinta.kemdiktisaintek.go.id/..."
+                className="w-full h-10 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Google Scholar (URL)</span>
+              </label>
+              <input
+                type="url"
+                value={scholarUrl}
+                onChange={(e) => setScholarUrl(e.target.value)}
+                placeholder="https://scholar.google.com/citations?user=..."
+                className="w-full h-10 px-3.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all font-mono"
+              />
+            </div>
           </div>
 
           {/* Buttons Footer */}

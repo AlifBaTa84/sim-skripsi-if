@@ -15,52 +15,124 @@ import {
   PeriodeAkademikRecord,
   PendaftaranSeminarRecord,
   PelaksanaanSeminarRecord,
+  BidangKeahlianRecord,
+  DosenKeahlianRecord,
 } from './types';
 import { Lecturer, Room, TimeSlot, ScheduleItem, AcademicPeriod, SeminarHistoryItem } from '../types';
 
 export class ScheduleDatabaseRepository {
   /**
-   * Mengambil semua Dosen dari database
+   * Mengambil semua Dosen dari database beserta relasi bidang keahliannya
    */
   public async getLecturers(): Promise<Lecturer[]> {
-    const records = await dbEngine.getAll<DosenRecord>(STORES.DOSEN);
-    return records.map((d) => ({
-      id: d.id,
-      name: d.nama,
-      nidn: d.nidn,
-      department: d.program_studi,
-      email: d.email,
-      code: d.kode,
-      photoUrl: d.foto_url,
-    }));
+    const [records, bkRecords, dkRecords] = await Promise.all([
+      dbEngine.getAll<DosenRecord>(STORES.DOSEN),
+      dbEngine.getAll<BidangKeahlianRecord>(STORES.BIDANG_KEAHLIAN).catch(() => [] as BidangKeahlianRecord[]),
+      dbEngine.getAll<DosenKeahlianRecord>(STORES.DOSEN_KEAHLIAN).catch(() => [] as DosenKeahlianRecord[]),
+    ]);
+
+    const bkMap = new Map(bkRecords.map((b) => [b.id, b.nama]));
+
+    return records.map((d) => {
+      const relExpertise = dkRecords
+        .filter((dk) => dk.dosen_id === d.id)
+        .map((dk) => bkMap.get(dk.bidang_keahlian_id))
+        .filter((v): v is string => Boolean(v));
+
+      return {
+        id: d.id,
+        name: d.nama,
+        nip: d.nip,
+        nidn: d.nidn || '',
+        department: d.program_studi,
+        email: d.email,
+        code: d.kode,
+        expertise: relExpertise.length > 0 ? relExpertise : d.keahlian || [],
+        sintaUrl: d.profil_sinta_url,
+        scholarUrl: d.google_scholar_url,
+        photoUrl: d.foto_url,
+      };
+    });
   }
 
   /**
-   * Menyimpan / memperbarui Dosen
+   * Menyimpan / memperbarui Dosen beserta relasi bidang keahlian (3NF)
    */
   public async saveLecturer(lecturer: Lecturer): Promise<void> {
     const existing = await dbEngine.getById<DosenRecord>(STORES.DOSEN, lecturer.id);
     const now = new Date().toISOString();
+    const cleanExpertise = (lecturer.expertise || []).map((s) => s.trim()).filter(Boolean);
+
     const record: DosenRecord = {
       id: lecturer.id,
+      nip: lecturer.nip,
+      nidn: lecturer.nidn || '',
       nama: lecturer.name,
-      nidn: lecturer.nidn,
       program_studi: lecturer.department,
       email: lecturer.email,
       kode: lecturer.code,
+      keahlian: cleanExpertise,
+      profil_sinta_url: lecturer.sintaUrl,
+      google_scholar_url: lecturer.scholarUrl,
       foto_url: lecturer.photoUrl,
       is_active: existing ? existing.is_active : true,
       created_at: existing ? existing.created_at : now,
       updated_at: now,
     };
     await dbEngine.put(STORES.DOSEN, record);
+
+    // Sinkronkan relasi ke tabel bidang_keahlian & dosen_keahlian
+    try {
+      const [allBk, allDk] = await Promise.all([
+        dbEngine.getAll<BidangKeahlianRecord>(STORES.BIDANG_KEAHLIAN),
+        dbEngine.getAll<DosenKeahlianRecord>(STORES.DOSEN_KEAHLIAN),
+      ]);
+      const bkByName = new Map(allBk.map((b) => [b.nama.toLowerCase(), b]));
+
+      // Hapus relasi lama milik dosen ini
+      const oldRel = allDk.filter((dk) => dk.dosen_id === lecturer.id);
+      for (const rel of oldRel) {
+        await dbEngine.delete(STORES.DOSEN_KEAHLIAN, rel.id);
+      }
+
+      // Tambahkan bidang keahlian baru & relasinya
+      for (const skill of cleanExpertise) {
+        const key = skill.toLowerCase();
+        let bk = bkByName.get(key);
+        if (!bk) {
+          bk = {
+            id: `bk-${key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+            nama: skill,
+            created_at: now,
+          };
+          await dbEngine.put(STORES.BIDANG_KEAHLIAN, bk);
+          bkByName.set(key, bk);
+        }
+        await dbEngine.put(STORES.DOSEN_KEAHLIAN, {
+          id: `dk-${lecturer.id}-${bk.id}`,
+          dosen_id: lecturer.id,
+          bidang_keahlian_id: bk.id,
+          created_at: now,
+        });
+      }
+    } catch (e) {
+      console.warn('Could not sync dosen_keahlian', e);
+    }
   }
 
   /**
-   * Menghapus Dosen dan akun pengguna terkait
+   * Menghapus Dosen, relasi keahlian, dan akun pengguna terkait
    */
   public async deleteLecturer(id: string): Promise<void> {
     await dbEngine.delete(STORES.DOSEN, id);
+    try {
+      const allDk = await dbEngine.getAll<DosenKeahlianRecord>(STORES.DOSEN_KEAHLIAN);
+      for (const rel of allDk.filter((dk) => dk.dosen_id === id)) {
+        await dbEngine.delete(STORES.DOSEN_KEAHLIAN, rel.id);
+      }
+    } catch (e) {
+      console.warn('Could not clean dosen_keahlian for deleted lecturer', e);
+    }
     try {
       const allUsers = await dbEngine.getAll<PenggunaRecord>(STORES.PENGGUNA);
       const user = allUsers.find((u) => u.lecturer_id === id);

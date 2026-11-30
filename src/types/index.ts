@@ -3,11 +3,15 @@ export type UserRole = 'admin' | 'dosen' | 'mahasiswa';
 export interface Lecturer {
   id: string;
   name: string;
+  nip?: string;
   nidn: string;
   department: string;
   email: string;
   code: string;
-  photoUrl?: string; // URL foto profil dosen (base64 data URL atau path)
+  expertise?: string[]; // Daftar bidang keahlian dosen (relasi bidang_keahlian)
+  sintaUrl?: string;    // URL Profil SINTA
+  scholarUrl?: string;  // URL Google Scholar
+  photoUrl?: string;    // URL foto profil dosen (base64 data URL atau path)
 }
 
 export interface Room {

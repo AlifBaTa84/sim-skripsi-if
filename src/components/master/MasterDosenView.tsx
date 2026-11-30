@@ -61,9 +61,11 @@ export const MasterDosenView: React.FC = () => {
     if (searchTerm) {
       const q = searchTerm.toLowerCase();
       const matchName = lec.name.toLowerCase().includes(q);
-      const matchNidn = lec.nidn.includes(q);
+      const matchNidn = (lec.nidn || '').includes(q);
+      const matchNip = (lec.nip || '').toLowerCase().includes(q);
       const matchCode = lec.code.toLowerCase().includes(q);
-      return matchName || matchNidn || matchCode;
+      const matchExpertise = (lec.expertise || []).some(e => e.toLowerCase().includes(q));
+      return matchName || matchNidn || matchNip || matchCode || matchExpertise;
     }
     return true;
   });
@@ -221,20 +223,67 @@ export const MasterDosenView: React.FC = () => {
                             </span>
                             <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
                           </button>
-                          <span className="font-mono text-xs text-slate-500 font-medium">
-                            NIDN: {lec.nidn}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-500 font-mono">
+                            {lec.nip && <span>NIP: {lec.nip}</span>}
+                            <span>NIDN: {lec.nidn || '-'}</span>
+                          </div>
                         </div>
                       </div>
                     </td>
 
-                    {/* Department & Email */}
-                    <td className="px-4 py-3">
+                    {/* Department, Email, Keahlian & Tautan Akademik */}
+                    <td className="px-4 py-3 space-y-1.5">
                       <div className="font-semibold text-slate-800 text-sm">{lec.department}</div>
-                      <div className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5">
-                        <Mail className="w-3.5 h-3.5 text-slate-400" />
+                      <div className="text-xs text-slate-500 flex items-center gap-1.5">
+                        <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span>{lec.email}</span>
                       </div>
+                      {lec.expertise && lec.expertise.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                          {lec.expertise.slice(0, 3).map((skill) => (
+                            <span
+                              key={skill}
+                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                          {lec.expertise.length > 3 && (
+                            <span
+                              className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200"
+                              title={lec.expertise.slice(3).join(', ')}
+                            >
+                              +{lec.expertise.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {(lec.sintaUrl || lec.scholarUrl) && (
+                        <div className="flex items-center gap-2 pt-0.5">
+                          {lec.sintaUrl && (
+                            <a
+                              href={lec.sintaUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:text-indigo-800 hover:underline"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>SINTA</span>
+                            </a>
+                          )}
+                          {lec.scholarUrl && (
+                            <a
+                              href={lec.scholarUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 hover:text-emerald-800 hover:underline"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Scholar</span>
+                            </a>
+                          )}
+                        </div>
+                      )}
                     </td>
 
                     {/* Workload breakdown */}

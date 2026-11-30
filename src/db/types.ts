@@ -5,15 +5,32 @@
 
 export interface DosenRecord {
   id: string;
+  nip?: string;
   nidn: string;
   nama: string;
   kode: string;
   program_studi: string;
   email: string;
+  keahlian?: string[];
+  profil_sinta_url?: string;
+  google_scholar_url?: string;
   foto_url?: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
+}
+
+export interface BidangKeahlianRecord {
+  id: string;
+  nama: string;
+  created_at: string;
+}
+
+export interface DosenKeahlianRecord {
+  id: string;
+  dosen_id: string;
+  bidang_keahlian_id: string;
+  created_at: string;
 }
 
 export interface MahasiswaRecord {

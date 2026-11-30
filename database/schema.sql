@@ -15,24 +15,55 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- ----------------------------------------------------------------------------
 -- 1. TABEL: dosen
--- Menyimpan data master dosen penguji dan pembimbing
+-- Menyimpan data master dosen penguji, pembimbing, dan tautan profil akademik
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS dosen (
     id VARCHAR(50) PRIMARY KEY,
-    nidn VARCHAR(20) NOT NULL UNIQUE,
+    nip VARCHAR(30) UNIQUE,
+    nidn VARCHAR(20),
     nama VARCHAR(150) NOT NULL,
     kode VARCHAR(10) NOT NULL UNIQUE,
     program_studi VARCHAR(100) NOT NULL DEFAULT 'Teknik Informatika',
     email VARCHAR(100) NOT NULL UNIQUE,
+    profil_sinta_url TEXT,
+    google_scholar_url TEXT,
+    foto_url TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Indeks untuk pencarian dosen
+-- Indeks untuk pencarian dosen & NIDN unik apabila diisi
+CREATE UNIQUE INDEX IF NOT EXISTS uq_dosen_nidn_not_null ON dosen(nidn) WHERE nidn IS NOT NULL AND nidn <> '';
+CREATE INDEX IF NOT EXISTS idx_dosen_nip ON dosen(nip);
 CREATE INDEX IF NOT EXISTS idx_dosen_nidn ON dosen(nidn);
 CREATE INDEX IF NOT EXISTS idx_dosen_nama ON dosen(nama);
 CREATE INDEX IF NOT EXISTS idx_dosen_kode ON dosen(kode);
+
+-- ----------------------------------------------------------------------------
+-- 1B. TABEL: bidang_keahlian & dosen_keahlian (Normalisasi 3NF Keahlian Dosen)
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS bidang_keahlian (
+    id VARCHAR(50) PRIMARY KEY,
+    nama VARCHAR(100) NOT NULL UNIQUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dosen_keahlian (
+    id VARCHAR(50) PRIMARY KEY,
+    dosen_id VARCHAR(50) NOT NULL,
+    bidang_keahlian_id VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_dk_dosen FOREIGN KEY (dosen_id)
+        REFERENCES dosen(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_dk_keahlian FOREIGN KEY (bidang_keahlian_id)
+        REFERENCES bidang_keahlian(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT uq_dosen_keahlian UNIQUE (dosen_id, bidang_keahlian_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_bidang_keahlian_nama ON bidang_keahlian(nama);
+CREATE INDEX IF NOT EXISTS idx_dosen_keahlian_dosen ON dosen_keahlian(dosen_id);
+CREATE INDEX IF NOT EXISTS idx_dosen_keahlian_bidang ON dosen_keahlian(bidang_keahlian_id);
 
 -- ----------------------------------------------------------------------------
 -- 2. TABEL: mahasiswa
