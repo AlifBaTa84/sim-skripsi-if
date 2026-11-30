@@ -99,6 +99,57 @@ export interface ScheduleItem {
   roomId: string | null;
   status: 'unassigned' | 'scheduled' | 'completed';
   notes?: string;
+  sidangAssessment?: SidangAssessment;
+}
+
+export interface SidangKetuaScore {
+  presentasi: number;        // Bobot 0.20
+  penguasaanMateri: number;  // Bobot 0.30
+  penulisan: number;         // Bobot 0.15
+  hasilAkhir: number;        // Bobot 0.35
+  nilaiAkhir: number;        // Total (0-100)
+  submittedAt?: string;
+  submittedBy?: string;
+}
+
+export interface SidangPembimbingScore {
+  sidang: {
+    presentasi: number;        // Bobot 0.20
+    penguasaanMateri: number;  // Bobot 0.30
+    penulisan: number;         // Bobot 0.15
+    hasilAkhir: number;        // Bobot 0.35
+    nilaiAkhir: number;        // Total Nilai Sidang Pembimbing
+  };
+  bimbingan: {
+    ketepatan: number;         // Bobot 0.40
+    ketekunanUsaha: number;    // Bobot 0.30
+    tingkahLaku: number;       // Bobot 0.30
+    nilaiAkhir: number;        // Total Nilai Bimbingan
+  };
+  submittedAt?: string;
+  submittedBy?: string;
+}
+
+export interface SidangKomprehensifScore {
+  caraMenjawab: number;      // Bobot 0.30
+  kecepatanMenjawab: number; // Bobot 0.30
+  ketepatanMenjawab: number; // Bobot 0.40
+  nilaiAkhir: number;        // Total (0-100)
+  submittedAt?: string;
+  submittedBy?: string;
+}
+
+export type SidangGrade = 'A' | 'B' | 'C' | 'D' | 'E';
+
+export interface SidangAssessment {
+  ketua?: SidangKetuaScore;
+  pembimbing?: SidangPembimbingScore;
+  komprehensif?: SidangKomprehensifScore;
+  nilaiSeminar: number;       // Diambil dari hasil seminar (item.seminarScore), bobot 0.30
+  totalNilaiSidang: number;   // ketua * 0.425 + pembimbing.sidang * 0.425 + komprehensif * 0.15
+  totalNilaiAkhir: number;    // nilaiSeminar * 0.30 + totalNilaiSidang * 0.40 + nilaiBimbingan * 0.30
+  grade: SidangGrade;
+  updatedAt?: string;
 }
 
 export interface ImportedStudentRow {

@@ -17,11 +17,13 @@ import {
   Building2,
   ShieldCheck,
   AlertTriangle,
-  X
+  X,
+  ClipboardCheck
 } from 'lucide-react';
 import { formatIndonesianDate } from '../../utils/formatters';
 import { CalendarDatePicker } from '../shared/CalendarDatePicker';
 import { ScheduleItem } from '../../types';
+import { SidangGradingModal, ExaminerGradingRole } from './SidangGradingModal';
 
 export interface DosenViewProps {
   viewMode?: 'personal' | 'master';
@@ -42,6 +44,7 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
   const [filterDate, setFilterDate] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [completingItem, setCompletingItem] = useState<ScheduleItem | null>(null);
+  const [gradingTarget, setGradingTarget] = useState<{ item: ScheduleItem; role: ExaminerGradingRole } | null>(null);
 
   const currentLecturer = lecturers.find(l => l.id === currentLecturerId) || lecturers[0] || {
     id: '',
@@ -468,6 +471,26 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                   const p2 = lecturerMap.get(item.examiner2Id);
                   const p3 = lecturerMap.get(item.examiner3Id);
 
+                  const myGradingRole: ExaminerGradingRole = isCurrentP1
+                    ? 'ketua'
+                    : isCurrentP2
+                    ? 'pembimbing'
+                    : 'komprehensif';
+
+                  const myScoreValue =
+                    myGradingRole === 'ketua'
+                      ? item.sidangAssessment?.ketua?.nilaiAkhir
+                      : myGradingRole === 'pembimbing'
+                      ? item.sidangAssessment?.pembimbing?.sidang.nilaiAkhir
+                      : item.sidangAssessment?.komprehensif?.nilaiAkhir;
+
+                  const hasMyScore =
+                    myGradingRole === 'ketua'
+                      ? Boolean(item.sidangAssessment?.ketua)
+                      : myGradingRole === 'pembimbing'
+                      ? Boolean(item.sidangAssessment?.pembimbing)
+                      : Boolean(item.sidangAssessment?.komprehensif);
+
                   return (
                     <div
                       key={item.id}
@@ -579,7 +602,45 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                       </div>
 
                       {/* Action & Status Section */}
-                      <div className="pt-3.5 mt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <div className="pt-3.5 mt-3 border-t border-slate-100 space-y-2.5">
+                        {/* Ringkasan Penilaian & Tombol Input/Lihat Nilai */}
+                        <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+                          <div className="text-[11px] text-slate-700 leading-tight">
+                            {hasMyScore ? (
+                              <span>
+                                Nilai Anda: <strong className="font-mono text-indigo-700">{myScoreValue?.toFixed(2)}</strong>
+                                {item.sidangAssessment && (
+                                  <span className="text-slate-500 ml-1.5">
+                                    • Total Akhir: <strong className="font-mono text-emerald-700">{item.sidangAssessment.totalNilaiAkhir.toFixed(2)} ({item.sidangAssessment.grade})</strong>
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-amber-700 font-semibold">Belum ada nilai yang Anda input</span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setGradingTarget({ item, role: myGradingRole })}
+                            className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-colors shrink-0 ${
+                              item.status === 'completed'
+                                ? 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
+                                : hasMyScore
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
+                                : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
+                            }`}
+                          >
+                            <ClipboardCheck className="w-3.5 h-3.5" />
+                            <span>
+                              {item.status === 'completed'
+                                ? 'Lihat Nilai'
+                                : hasMyScore
+                                ? 'Ubah Nilai'
+                                : 'Input Nilai'}
+                            </span>
+                          </button>
+                        </div>
+
                         {item.status === 'completed' ? (
                           <div className="w-full flex items-center justify-between bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2">
                             <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
@@ -693,6 +754,15 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
             </div>
           </div>
         )}
+
+        {/* ── Modal Penilaian Sidang Skripsi (Per Peran Penguji) ── */}
+        <SidangGradingModal
+          item={gradingTarget?.item || null}
+          examinerRole={gradingTarget?.role || 'ketua'}
+          lecturerName={currentLecturer.name}
+          isOpen={!!gradingTarget}
+          onClose={() => setGradingTarget(null)}
+        />
 
       </div>
     );

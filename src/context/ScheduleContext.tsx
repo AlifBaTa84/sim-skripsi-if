@@ -8,7 +8,10 @@ import {
   ConflictCheckResult,
   ImportedStudentRow,
   AcademicPeriod,
-  SeminarHistoryItem
+  SeminarHistoryItem,
+  SidangKetuaScore,
+  SidangPembimbingScore,
+  SidangKomprehensifScore
 } from '../types';
 import { 
   INITIAL_ROOMS, 
@@ -25,6 +28,7 @@ import { dbRepository } from '../db/repository';
 import { dbEngine } from '../db/indexedDB';
 import { useAuth } from './AuthContext';
 import { autoProvisionLecturer, autoProvisionStudent, autoProvisionBulkStudents } from '../utils/accountProvisioner';
+import { computeSidangAssessment } from '../utils/sidangGrading';
 
 interface Toast {
   id: string;
@@ -69,6 +73,11 @@ interface ScheduleContextType {
   assignExaminer3: (scheduleId: string, examiner3Id: string) => void;
   completeSchedule: (scheduleId: string) => void;
   reopenSchedule: (scheduleId: string) => void;
+  saveSidangAssessment: (
+    scheduleId: string,
+    examinerRole: 'ketua' | 'pembimbing' | 'komprehensif',
+    scoreData: SidangKetuaScore | SidangPembimbingScore | SidangKomprehensifScore
+  ) => { success: boolean; error?: string };
   autoAssignExaminer3ForQueue: () => number;
   autoScheduleQueue: () => { scheduledCount: number; unassignedRemaining: number };
   resetData: () => void;
@@ -1007,6 +1016,79 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     addToast('info', 'Status Sidang Dibuka Kembali', `Status sidang ${item.studentName} dikembalikan ke Terjadwal.`);
   }, [schedules, addToast]);
+
+  // Simpan Penilaian Sidang Skripsi per Peran Penguji (Ketua/Reviewer, Pembimbing, Komprehensif)
+  const saveSidangAssessment = useCallback((
+    scheduleId: string,
+    examinerRole: 'ketua' | 'pembimbing' | 'komprehensif',
+    scoreData: SidangKetuaScore | SidangPembimbingScore | SidangKomprehensifScore
+  ): { success: boolean; error?: string } => {
+    const item = schedules.find(s => s.id === scheduleId);
+    if (!item || item.activityType === 'seminar') {
+      return { success: false, error: 'Jadwal sidang skripsi tidak ditemukan.' };
+    }
+
+    if (item.status === 'completed') {
+      addToast('error', 'Sidang Terkunci', 'Sidang sudah dinyatakan selesai sehingga nilai tidak dapat diubah kembali.');
+      return { success: false, error: 'Sidang sudah selesai dan terkunci.' };
+    }
+
+    if (role === 'dosen' && currentLecturerId) {
+      const isAuthorized =
+        (examinerRole === 'ketua' && item.examiner1Id === currentLecturerId) ||
+        (examinerRole === 'pembimbing' && item.examiner2Id === currentLecturerId) ||
+        (examinerRole === 'komprehensif' && item.examiner3Id === currentLecturerId);
+      if (!isAuthorized) {
+        addToast('error', 'Akses Ditolak', 'Anda tidak terdaftar pada peran penguji tersebut untuk mahasiswa ini.');
+        return { success: false, error: 'Tidak memiliki hak akses penilaian untuk peran ini.' };
+      }
+    }
+
+    // Ambil nilai seminar dari item, atau cari dari data seminar lulus milik mahasiswa yang sama
+    const matchedSeminar = schedules.find(
+      s => s.nim === item.nim && s.activityType === 'seminar' && (s.seminarScore !== undefined && s.seminarScore !== '')
+    );
+    const resolvedSeminarScore =
+      item.seminarScore !== undefined && item.seminarScore !== ''
+        ? item.seminarScore
+        : matchedSeminar?.seminarScore ?? 0;
+
+    const existingAssessment = item.sidangAssessment;
+    const nextPartial = {
+      ketua: examinerRole === 'ketua' ? (scoreData as SidangKetuaScore) : existingAssessment?.ketua,
+      pembimbing: examinerRole === 'pembimbing' ? (scoreData as SidangPembimbingScore) : existingAssessment?.pembimbing,
+      komprehensif: examinerRole === 'komprehensif' ? (scoreData as SidangKomprehensifScore) : existingAssessment?.komprehensif,
+    };
+
+    const computed = computeSidangAssessment(nextPartial, resolvedSeminarScore);
+
+    setSchedules(prev =>
+      prev.map(s =>
+        s.id === scheduleId
+          ? {
+              ...s,
+              seminarScore: s.seminarScore ?? resolvedSeminarScore,
+              sidangAssessment: computed,
+            }
+          : s
+      )
+    );
+
+    const roleLabel =
+      examinerRole === 'ketua'
+        ? 'Ketua Penguji (Reviewer)'
+        : examinerRole === 'pembimbing'
+        ? 'Pembimbing'
+        : 'Penguji Komprehensif';
+
+    addToast(
+      'success',
+      'Nilai Sidang Disimpan',
+      `Penilaian ${roleLabel} untuk ${item.studentName} berhasil disimpan. Total Nilai Akhir sementara: ${computed.totalNilaiAkhir.toFixed(2)} (Grade ${computed.grade}).`
+    );
+
+    return { success: true };
+  }, [schedules, role, currentLecturerId, addToast]);
 
   // Auto assign Examiner 3 for all queue items that lack Examiner 3 (based on availability & fair workload)
   const autoAssignExaminer3ForQueue = useCallback(() => {
@@ -2072,6 +2154,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         assignExaminer3,
         completeSchedule,
         reopenSchedule,
+        saveSidangAssessment,
         autoAssignExaminer3ForQueue,
         autoScheduleQueue,
         resetData,
