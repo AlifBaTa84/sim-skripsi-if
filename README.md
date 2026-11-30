@@ -40,11 +40,11 @@ Sistem menerapkan alur akademik berlapis dengan validasi backend:
 1. Administrator **mengimpor data peserta Seminar** (CSV/Excel).
 2. Sistem memvalidasi NIM dan menyimpan pendaftaran Seminar.
 3. Peserta tampil di Papan Jadwal dengan status **Belum Terjadwal**.
-4. Administrator **memilih Reviewer** secara manual dari master dosen aktif di form penjadwalan.
+4. Administrator **memilih Reviewer** secara manual dari master dosen aktif saat penjadwalan (mendukung operasi atomik drag & drop).
 5. Jadwal disimpan setelah validasi konflik berhasil.
-6. Setelah pelaksanaan, administrator **mencatat hasil** (Lulus / Belum Lulus).
-7. **Jika Lulus**: kartu Sidang mahasiswa **aktif otomatis** di antrean Sidang dengan P1 & P2 sudah terisi.
-8. **Jika Belum Lulus**: mahasiswa dapat dijadwalkan ulang menggunakan **pendaftaran yang sama** (riwayat pelaksanaan sebelumnya tetap tersimpan).
+6. Setelah pelaksanaan, **Dosen Reviewer** menginput penilaian Seminar (Presentasi `20%`, Penguasaan Materi `30%`, Penulisan `35%`, Hasil Akhir `15%`) atau administrator mencatat hasil.
+7. **Jika Lulus (Nilai Akhir ≥ 60)**: kartu Sidang mahasiswa **aktif otomatis** di antrean Sidang dengan P1, P2, dan nilai seminar terisi otomatis.
+8. **Jika Belum Lulus (Nilai Akhir < 60)**: seminar harus diulang; mahasiswa dapat dijadwalkan ulang menggunakan **pendaftaran yang sama** (riwayat pelaksanaan sebelumnya tetap tersimpan).
 
 #### B. Alur Sidang
 1. Mahasiswa yang telah **Lulus Seminar** tampil otomatis di antrean Sidang.
@@ -74,35 +74,40 @@ Sistem mendukung **peran ganda (multi-role)** — satu akun dosen dapat berperan
 - Pencatatan hasil Seminar (Lulus / Belum Lulus) beserta nilai dan catatan.
 - Penjadwalan Sidang dengan P3 tambahan; P1 & P2 diisi otomatis dari data Seminar.
 - **Audit Bentrok Matriks**: Pemindaian menyeluruh integritas jadwal di semua ruangan dan tanggal.
-- **Ekspor & Cetak Rekapitulasi**: Laporan resmi jadwal sidang siap cetak (PDF) dan ekspor CSV/Excel.
-- **Reset Password Mahasiswa**: Administrator dapat mereset password akun mahasiswa.
+- **Rekap & Laporan Sidang Selesai**: Secara default menampilkan peserta Sidang Skripsi berstatus **Selesai**, dilengkapi summary stats cards, filter periode/status/tanggal, cetak laporan PDF, dan ekspor CSV.
+- **Data Pengguna & Reset Password**: Manajemen akun pengguna (peran, status aktif/nonaktif, reset password) yang tersinkron dengan data login.
 - **Database Manager**: Kelola master data (Dosen, Mahasiswa, Ruangan, Slot Waktu, Periode Akademik) langsung dari antarmuka.
 
-#### 👨‍🏫 Dosen Penguji (Read-Only)
-- **Jadwal Personal Per-Dosen**: Ringkasan statistik peran (P1, P2, atau P3), tanggal, jam, ruangan, dan identitas mahasiswa.
-- **Rekapitulasi Jadwal Lengkap**: Tabel master semua sidang dengan filter tanggal dan pencarian.
-- Cetak jadwal tugas personal.
+#### 👨‍🏫 Dosen Penguji & Pembimbing
+- **Jadwal Tugas Personal Terpisah**: Memisahkan **Daftar Jadwal Tugas Seminar** (Reviewer/Pembimbing) dan **Daftar Jadwal Tugas Sidang Skripsi** (P1, P2, P3), dengan batas tampilan 4 card per waktu dan *vertical scroll* untuk kelipatan 4.
+- **Penilaian Seminar Skripsi (Khusus Dosen Reviewer)**: Input nilai 4 aspek (Presentasi `20%`, Penguasaan Materi `30%`, Penulisan `35%`, Hasil Akhir `15%`); nilai akhir otomatis menentukan kelulusan (`≥ 60` Lulus, `< 60` Seminar Harus Diulang).
+- **Penilaian Sidang Skripsi (Sesuai Peran Penguji)**:
+  - **Ketua Penguji / Reviewer (`P1`)**: Presentasi (`20%`), Penguasaan Materi (`30%`), Penulisan (`15%`), Hasil Akhir (`35%`) — bobot sidang `42.5%`.
+  - **Pembimbing (`P2`)**: *Nilai Sidang* (`20%/30%/15%/35%`, bobot `42.5%`) dan *Nilai Bimbingan* (Ketepatan `40%`, Ketekunan & Usaha `30%`, Tingkah Laku `30%`).
+  - **Penguji Komprehensif (`P3`)**: Cara Menjawab (`30%`), Kecepatan Menjawab (`30%`), Ketepatan Menjawab (`40%`) — bobot sidang `15%`.
+  - **Total Nilai Akhir Skripsi**: `(Nilai Seminar × 30%) + (Total Nilai Sidang × 40%) + (Nilai Bimbingan × 30%)` beserta konversi Grade (`A`–`E`).
+- **Penyelesaian Sidang**: Dosen Ketua Penguji (`P1`) dapat menyatakan sidang selesai sehingga data penguji, ruangan, dan nilai terkunci permanen.
+- **Cetak Jadwal Personal (Tabular)**: Mencetak daftar jadwal seminar dan sidang personal dalam bentuk tabel resmi.
 
-#### 🎓 Mahasiswa (Read-Only & Cetak Label)
-- Tampilan detail jadwal sidang pribadi (Hari/Tanggal, Jam, Ruangan, Judul, dan 3 Penguji).
-- **Cetak Label Draft Sidang**:
-  - Menghasilkan **3 kartu label cetak** resmi untuk masing-masing P1, P2, dan P3.
-  - Format: Nama Dosen & Peran · Tanggal & Waktu/Ruang · NIM & Nama Mahasiswa.
-  - Dilengkapi garis gunting, kolom tanda tangan, dan format cetak presisi (`@media print`).
+#### 🎓 Mahasiswa (Portal Jadwal & Cetak Label)
+- **Informasi Seminar & Sidang Terpisah**:
+  - Menampilkan informasi jadwal **Seminar Proposal/Kemajuan** (termasuk status lulus atau antrean) secara terpisah dari **Sidang Skripsi**.
+  - Informasi **Jadwal Sidang Skripsi** hanya muncul apabila sudah terjadwal di papan jadwal sidang; saat berstatus selesai menampilkan ringkasan **Sidang Skripsi Telah Selesai** beserta info P1, P2, dan P3.
+- **Cetak Label Draft (Seminar & Sidang)**:
+  - Mendukung cetak **2 label Draft Seminar** (Dosen Reviewer & Dosen Pembimbing) dan **3 label Draft Sidang Skripsi** (P1, P2, dan P3).
+  - Menu **Cetak Label Draft** di sidebar hanya tampil ketika sidang berstatus terjadwal (`scheduled`).
+  - Saat dicetak (`@media print`), hanya area label yang akan digunting saja yang tercetak rapi.
 
 ---
 
 ### 4. Sistem Autentikasi & Keamanan
 
+- **Sinkronisasi Dinamis dengan Database**: Data login dan daftar **Akun Demo 1-Klik** dibaca secara dinamis dari data aktual pada database (`pengguna`, `dosen`, dan `mahasiswa` di IndexedDB / localStorage), bukan data statis.
 - **Validasi Password Ketat**: Minimal 8 karakter, kombinasi huruf besar, huruf kecil, dan simbol; indikator kekuatan password ditampilkan secara *live*.
 - **CAPTCHA Anti-Bot**: Canvas CAPTCHA unik dibangkitkan pada setiap sesi login.
-- **Akun Demo 1-Klik**: Tombol cepat untuk mengisi kredensial demo (email, password, dan CAPTCHA diisi otomatis), tersedia untuk semua peran:
-  - Admin + Dosen (Dual Role)
-  - Dosen (Single Role)
-  - Mahasiswa
-  - Super Admin
+- **Akun Demo 1-Klik**: Tombol cepat untuk mengisi kredensial akun aktif dari database sesuai peran (Admin + Dosen Dual Role, Super Admin, Dosen Penguji, dan Mahasiswa).
 - **Multi-Role Account**: Satu email untuk dua peran (Dosen & Admin); peralihan peran melalui Role Switcher di sidebar.
-- **Ubah Password**: Tersedia di Topbar dengan validasi kebijakan password.
+- **Ubah Password**: Tersedia di Topbar dan tersimpan ke IndexedDB serta localStorage.
 - **Automatic Account Provisioning**: Akun login dibuat otomatis saat data Dosen atau Mahasiswa baru dimasukkan ke database.
 
 ---
@@ -134,7 +139,7 @@ Periode akademik aktif digunakan sebagai referensi untuk Seminar maupun Sidang; 
 | **Efek Visual** | `canvas-confetti`, Custom Animated Notifications |
 | **Autentikasi** | Custom Auth Context + CAPTCHA Canvas |
 | **Cetak** | Native Print CSS Stylesheet (`@media print`) |
-| **Backend / Database** | PostgreSQL (via Supabase) — skema relasional 3NF |
+| **Backend / Database** | PostgreSQL (via Supabase) — skema relasional 3NF + IndexedDB & LocalStorage (mode lokal) |
 
 ---
 
