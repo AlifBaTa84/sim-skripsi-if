@@ -37,6 +37,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
   const [email, setEmail] = useState('');
   const [roleUtama, setRoleUtama] = useState<UserRole>('admin');
   const [isAlsoAdmin, setIsAlsoAdmin] = useState(false); // Multi-role for lecturer
+  const [isKetuaPanitia, setIsKetuaPanitia] = useState(false);
   const [studentNim, setStudentNim] = useState('');
   const [selectedLecturerId, setSelectedLecturerId] = useState('');
   const [password, setPassword] = useState('');
@@ -135,6 +136,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
       password_required: true,
       lecturer_id: roleUtama === 'dosen' ? selectedLecturerId || undefined : undefined,
       student_nim: roleUtama === 'mahasiswa' ? trimmedNim : undefined,
+      is_ketua_panitia: roleUtama === 'dosen' ? isKetuaPanitia : false,
       is_active: isActive,
       created_at: now,
       updated_at: now,
@@ -230,6 +232,20 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
                   checked={isAlsoAdmin}
                   onChange={(e) => setIsAlsoAdmin(e.target.checked)}
                   className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-sky-100">
+                <div>
+                  <div className="text-xs font-bold text-amber-950">Status: Ketua Panitia Skripsi</div>
+                  <div className="text-[11px] text-amber-800">Tampilkan di laporan rekapitulasi Seminar &amp; Sidang</div>
+                </div>
+                <input
+                  type="checkbox"
+                  id="ketua-panitia-skripsi"
+                  checked={isKetuaPanitia}
+                  onChange={(e) => setIsKetuaPanitia(e.target.checked)}
+                  className="w-4 h-4 rounded text-amber-600 border-amber-300 focus:ring-amber-500 cursor-pointer"
                 />
               </div>
 

@@ -97,7 +97,7 @@ export const PrintDraftLabelModal: React.FC<PrintDraftLabelModalProps> = ({
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 {isSeminar
-                  ? `${totalLabels} Label identitas resmi UNIKOM untuk disematkan pada jilid draft seminar proposal/kemajuan`
+                  ? `${totalLabels} Label identitas resmi UNIKOM untuk disematkan pada jilid draft seminar skripsi`
                   : `${totalLabels} Label identitas resmi UNIKOM untuk disematkan pada jilid draft skripsi penguji`}
               </p>
             </div>

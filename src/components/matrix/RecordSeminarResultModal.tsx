@@ -74,7 +74,7 @@ export const RecordSeminarResultModal: React.FC<RecordSeminarResultModalProps> =
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-bold text-slate-900">
-                  Pencatatan Hasil Seminar Proposal
+                  Pencatatan Hasil Seminar Skripsi
                 </h3>
                 <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300 uppercase tracking-wider">
                   Pelaksanaan ke-{item.attemptNumber || 1}

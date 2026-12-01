@@ -1211,7 +1211,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return {
       eligible: false,
-      reason: `Mahasiswa dengan NIM ${cleanNim} belum memiliki pendaftaran Seminar Proposal/Kemajuan. Sesuai aturan akademik SIM SKRIPSI, tahapan Seminar wajib diselesaikan dan dinyatakan Lulus sebelum pendaftaran Sidang Skripsi.`,
+      reason: `Mahasiswa dengan NIM ${cleanNim} belum memiliki pendaftaran Seminar Skripsi. Sesuai aturan akademik SIM SKRIPSI, tahapan Seminar wajib diselesaikan dan dinyatakan Lulus sebelum pendaftaran Sidang Skripsi.`,
     };
   }, [schedules, lecturers]);
 
@@ -1420,7 +1420,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             seminarScore: finalScore,
             isSeminarPassed: true,
             seminarRegistrationId: item.seminarRegistrationId,
-            notes: `Otomatis diterbitkan dari kelulusan Seminar Proposal (Nilai: ${finalScore ?? '-'}).`,
+            notes: `Otomatis diterbitkan dari kelulusan Seminar Skripsi (Nilai: ${finalScore ?? '-'}).`,
           };
           updated = [...updated, newSidangCard];
         }
@@ -1944,7 +1944,7 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           seminarStatus: 'terdaftar',
           seminarResult: 'belum_dinilai',
           isSeminarPassed: false,
-          notes: `Impor Data Seminar Proposal TA: ${activePeriod.academicYear} (${activePeriod.semester}). Reviewer menunggu penugasan admin.`,
+          notes: `Impor Data Seminar Skripsi TA: ${activePeriod.academicYear} (${activePeriod.semester}). Reviewer menunggu penugasan admin.`,
         };
         newItems.push(item);
         successCount++;

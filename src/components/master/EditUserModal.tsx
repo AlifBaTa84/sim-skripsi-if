@@ -32,6 +32,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
   const [email, setEmail] = useState('');
   const [roleUtama, setRoleUtama] = useState<UserRole>('admin');
   const [isAlsoAdmin, setIsAlsoAdmin] = useState(false);
+  const [isKetuaPanitia, setIsKetuaPanitia] = useState(false);
   const [studentNim, setStudentNim] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +43,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
       setEmail(user.email || '');
       setRoleUtama(user.role_utama || (user.roles[0] || 'admin'));
       setIsAlsoAdmin(user.roles.includes('admin') && user.roles.includes('dosen'));
+      setIsKetuaPanitia(Boolean(user.is_ketua_panitia));
       setStudentNim(user.student_nim || '');
       setIsActive(user.is_active !== false);
       setError(null);
@@ -103,6 +105,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
       roles,
       role_utama: roleUtama,
       student_nim: roleUtama === 'mahasiswa' ? trimmedNim : user.student_nim,
+      is_ketua_panitia: roleUtama === 'dosen' ? isKetuaPanitia : false,
       is_active: isActive,
       updated_at: new Date().toISOString(),
     };
@@ -182,19 +185,36 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
             </div>
           </div>
 
-          {/* Multi-role for Dosen */}
+          {/* Multi-role & Ketua Panitia for Dosen */}
           {roleUtama === 'dosen' && (
-            <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-100 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-bold text-sky-950">Multi-Peran: Panitia Sidang (Admin)</div>
-                <div className="text-[11px] text-sky-700">Izinkan beralih peran antara Dosen dan Administrator</div>
+            <div className="space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-sky-50/60 border border-sky-100 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-bold text-sky-950">Multi-Peran: Panitia Sidang (Admin)</div>
+                  <div className="text-[11px] text-sky-700">Izinkan beralih peran antara Dosen dan Administrator</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isAlsoAdmin}
+                  onChange={(e) => setIsAlsoAdmin(e.target.checked)}
+                  className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                />
               </div>
-              <input
-                type="checkbox"
-                checked={isAlsoAdmin}
-                onChange={(e) => setIsAlsoAdmin(e.target.checked)}
-                className="w-4 h-4 rounded text-indigo-600 border-slate-300 focus:ring-indigo-500 cursor-pointer"
-              />
+
+              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-bold text-amber-950">Status: Ketua Panitia Skripsi</div>
+                  <div className="text-[11px] text-amber-800">
+                    Nama &amp; NIP dosen ini akan muncul di laporan rekapitulasi Seminar &amp; Sidang
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={isKetuaPanitia}
+                  onChange={(e) => setIsKetuaPanitia(e.target.checked)}
+                  className="w-4 h-4 rounded text-amber-600 border-amber-300 focus:ring-amber-500 cursor-pointer"
+                />
+              </div>
             </div>
           )}
 

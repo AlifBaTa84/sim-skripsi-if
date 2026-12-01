@@ -133,7 +133,7 @@ export const SeminarGradingModal: React.FC<SeminarGradingModalProps> = ({
                 Wewenang Dosen Reviewer Seminar
               </span>
               <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-1">
-                Penilaian Seminar Proposal / Kemajuan
+                Penilaian Seminar Skripsi
               </h3>
             </div>
           </div>

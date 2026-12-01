@@ -137,7 +137,7 @@ export function generateScheduleReminders(params: {
 
       for (const item of studentItems) {
         const isSeminar = item.activityType === 'seminar';
-        const activityLabel = isSeminar ? 'Seminar Proposal/Kemajuan' : 'Sidang Skripsi';
+        const activityLabel = isSeminar ? 'Seminar Skripsi' : 'Sidang Skripsi';
         const roomName = item.roomId ? roomMap.get(item.roomId) : undefined;
         const slotLabel = item.timeSlotId ? slotMap.get(item.timeSlotId) : undefined;
         const daysUntil = getDaysUntilDate(item.date);

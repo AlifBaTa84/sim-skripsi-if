@@ -170,6 +170,7 @@ export interface PenggunaRecord {
   password_required: boolean;   // true: admin & dosen; false: mahasiswa (dinamis by NIM)
   lecturer_id?: string;         // Relasi FK ke tabel Dosen
   student_nim?: string;         // Relasi FK ke tabel Mahasiswa
+  is_ketua_panitia?: boolean;   // Status Ketua Panitia Skripsi (tampil di laporan rekapitulasi)
   is_active: boolean;
   created_at: string;
   updated_at: string;

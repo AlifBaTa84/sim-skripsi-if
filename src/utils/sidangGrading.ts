@@ -9,7 +9,7 @@ import {
 } from '../types';
 
 /**
- * Bobot Penilaian Seminar Proposal/Kemajuan (sesuai lembar Nilai Seminar)
+ * Bobot Penilaian Seminar Skripsi (sesuai lembar Nilai Seminar)
  * - Presentasi: 20%
  * - Penguasaan Materi: 30%
  * - Penulisan: 35%

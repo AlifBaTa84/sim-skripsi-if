@@ -250,7 +250,7 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                   Daftar Jadwal Tugas Seminar
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Tugas sebagai Dosen Reviewer atau Dosen Pembimbing pada Seminar Proposal/Kemajuan
+                  Tugas sebagai Dosen Reviewer atau Dosen Pembimbing pada Seminar Skripsi
                 </p>
               </div>
             </div>

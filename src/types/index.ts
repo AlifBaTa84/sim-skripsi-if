@@ -94,7 +94,7 @@ export interface ScheduleItem {
   // - Pada Sidang: examiner1Id = Ketua Penguji (Terkunci dari Reviewer Seminar Lulus), examiner2Id = Pembimbing Seminar, examiner3Id = Ditentukan Admin
   advisorName?: string;         // Dosen Pembimbing (Seminar & Sidang)
   reviewerName?: string;        // Dosen Reviewer (Ketua Penguji)
-  seminarScore?: string | number; // Nilai Seminar Proposal/Kemajuan
+  seminarScore?: string | number; // Nilai Seminar Skripsi
   examiner1Id: string;          // Reviewer (Seminar) / Ketua Penguji (Sidang)
   examiner2Id: string;          // Pembimbing (Seminar & Sidang)
   examiner3Id: string;          // Penguji 3 (Hanya Sidang, Seminar kosong)

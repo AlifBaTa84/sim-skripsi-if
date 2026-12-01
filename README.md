@@ -1,7 +1,7 @@
 # Sistem Informasi Manajemen Skripsi (SIM-SKRIPSI)
 ### Penjadwalan Seminar & Sidang Terintegrasi — Papan Interaktif Drag & Drop Matrix
 
-Aplikasi web modern untuk manajemen dan penjadwalan kegiatan akademik **Seminar Proposal** dan **Sidang Skripsi/Tugas Akhir** dalam satu sistem terintegrasi, dengan **Papan Penjadwalan Interaktif Drag & Drop Matrix**, **Validasi Bentrok Real-Time**, dan **Alur Prasyarat Seminar → Sidang** yang diberlakukan baik di frontend maupun backend.
+Aplikasi web modern untuk manajemen dan penjadwalan kegiatan akademik **Seminar Skripsi** dan **Sidang Skripsi/Tugas Akhir** dalam satu sistem terintegrasi, dengan **Papan Penjadwalan Interaktif Drag & Drop Matrix**, **Validasi Bentrok Real-Time**, dan **Alur Prasyarat Seminar → Sidang** yang diberlakukan baik di frontend maupun backend.
 
 ---
 
@@ -91,7 +91,7 @@ Sistem mendukung **peran ganda (multi-role)** — satu akun dosen dapat berperan
 
 #### 🎓 Mahasiswa (Portal Jadwal & Cetak Label)
 - **Informasi Seminar & Sidang Terpisah**:
-  - Menampilkan informasi jadwal **Seminar Proposal/Kemajuan** (termasuk status lulus atau antrean) secara terpisah dari **Sidang Skripsi**.
+  - Menampilkan informasi jadwal **Seminar Skripsi** (termasuk status lulus atau antrean) secara terpisah dari **Sidang Skripsi**.
   - Informasi **Jadwal Sidang Skripsi** hanya muncul apabila sudah terjadwal di papan jadwal sidang; saat berstatus selesai menampilkan ringkasan **Sidang Skripsi Telah Selesai** beserta info P1, P2, dan P3.
 - **Cetak Label Draft (Seminar & Sidang)**:
   - Mendukung cetak **2 label Draft Seminar** (Dosen Reviewer & Dosen Pembimbing) dan **3 label Draft Sidang Skripsi** (P1, P2, dan P3).

@@ -16,7 +16,8 @@ import {
   RefreshCw,
   BadgeAlert,
   UserX,
-  Info
+  Info,
+  Award
 } from 'lucide-react';
 import { useSchedule } from '../../context/ScheduleContext';
 import { useAuth } from '../../context/AuthContext';
@@ -242,6 +243,7 @@ export const MasterPenggunaView: React.FC = () => {
           activeRole: u.role_utama,
           passwordHash: u.password_hash || defaultPwd,
           isActive: u.is_active,
+          isKetuaPanitia: Boolean(u.is_ketua_panitia),
           studentNim: u.student_nim,
           lecturerId: u.lecturer_id,
           updatedAt: u.updated_at,
@@ -260,8 +262,14 @@ export const MasterPenggunaView: React.FC = () => {
       // 1. Save to IndexedDB
       await dbRepository.saveUser(updatedUser);
 
-      // 2. Update state
-      const updated = storedUsers.map((u) => (u.id === updatedUser.id ? updatedUser : u));
+      // 2. Update state (pastikan hanya 1 Ketua Panitia Skripsi aktif)
+      const updated = storedUsers.map((u) => {
+        if (u.id === updatedUser.id) return updatedUser;
+        if (updatedUser.is_ketua_panitia && u.is_ketua_panitia) {
+          return { ...u, is_ketua_panitia: false };
+        }
+        return u;
+      });
       setStoredUsers(updated);
 
       // 3. Sync to localStorage
@@ -271,6 +279,47 @@ export const MasterPenggunaView: React.FC = () => {
     } catch (err) {
       console.error('Gagal memperbarui pengguna:', err);
       addToast('error', 'Gagal', 'Terjadi kesalahan saat memperbarui akun pengguna.');
+    }
+  };
+
+  // Handle Toggle Status Ketua Panitia Skripsi (khusus Dosen)
+  const handleToggleKetuaPanitia = async (targetUser: PenggunaRecord) => {
+    if (!targetUser.roles.includes('dosen')) return;
+    const nextStatus = !targetUser.is_ketua_panitia;
+    const updatedUser: PenggunaRecord = {
+      ...targetUser,
+      is_ketua_panitia: nextStatus,
+      updated_at: new Date().toISOString(),
+    };
+
+    try {
+      await dbRepository.saveUser(updatedUser);
+      const updated = storedUsers.map((u) => {
+        if (u.id === updatedUser.id) return updatedUser;
+        if (nextStatus && u.is_ketua_panitia) {
+          return { ...u, is_ketua_panitia: false };
+        }
+        return u;
+      });
+      setStoredUsers(updated);
+      syncToLocalStorage(updated);
+
+      if (nextStatus) {
+        addToast(
+          'success',
+          'Ketua Panitia Skripsi Ditetapkan',
+          `"${targetUser.nama}" ditetapkan sebagai Ketua Panitia Skripsi dan akan tampil pada laporan rekapitulasi Seminar & Sidang.`
+        );
+      } else {
+        addToast(
+          'info',
+          'Status Ketua Panitia Dilepas',
+          `Status Ketua Panitia Skripsi untuk "${targetUser.nama}" telah dinonaktifkan.`
+        );
+      }
+    } catch (err) {
+      console.error('Gagal mengubah status Ketua Panitia:', err);
+      addToast('error', 'Gagal', 'Terjadi kesalahan saat mengubah status Ketua Panitia Skripsi.');
     }
   };
 
@@ -690,6 +739,12 @@ export const MasterPenggunaView: React.FC = () => {
                               </span>
                             );
                           })}
+                          {user.is_ketua_panitia && user.roles.includes('dosen') && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">
+                              <Award className="w-3 h-3 text-amber-600" />
+                              Ketua Panitia Skripsi
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -711,6 +766,25 @@ export const MasterPenggunaView: React.FC = () => {
                       {/* Aksi Manajemen */}
                       <td className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1.5">
+                          {/* Set / Unset Ketua Panitia Skripsi (khusus Dosen) */}
+                          {user.roles.includes('dosen') && (
+                            <button
+                              onClick={() => handleToggleKetuaPanitia(user)}
+                              className={`p-1.5 rounded-lg transition-colors border ${
+                                user.is_ketua_panitia
+                                  ? 'text-amber-700 bg-amber-50 border-amber-300 hover:bg-amber-100'
+                                  : 'text-slate-400 border-transparent hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200'
+                              }`}
+                              title={
+                                user.is_ketua_panitia
+                                  ? 'Lepas status Ketua Panitia Skripsi'
+                                  : 'Set sebagai Ketua Panitia Skripsi (tampil di laporan rekapitulasi)'
+                              }
+                            >
+                              <Award className="w-4 h-4" />
+                            </button>
+                          )}
+
                           {/* Reset Password */}
                           <button
                             onClick={() => {

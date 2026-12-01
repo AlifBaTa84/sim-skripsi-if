@@ -130,7 +130,7 @@ export const AssignSeminarReviewerModal: React.FC<AssignSeminarReviewerModalProp
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
               <span className="font-bold">Ketentuan Reviewer Seminar: </span>
-              Dosen Reviewer bertindak sebagai penguji tunggal seminar proposal dan akan otomatis menjadi Ketua Penguji (P1) saat mahasiswa ini kelak lulus dan mengikuti Sidang Skripsi.
+              Dosen Reviewer bertindak sebagai penguji tunggal seminar skripsi dan akan otomatis menjadi Ketua Penguji (P1) saat mahasiswa ini kelak lulus dan mengikuti Sidang Skripsi.
             </div>
           </div>
 

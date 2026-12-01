@@ -237,7 +237,7 @@ export const QuickScheduleModal: React.FC<QuickScheduleModalProps> = ({
                         {isSeminar ? (
                           <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase tracking-wider flex items-center gap-1">
                             <BookOpen className="w-3 h-3 text-emerald-700" />
-                            Seminar Proposal
+                            Seminar Skripsi
                           </span>
                         ) : (
                           <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 uppercase tracking-wider flex items-center gap-1">

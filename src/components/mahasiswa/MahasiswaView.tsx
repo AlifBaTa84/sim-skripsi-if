@@ -186,7 +186,7 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
       <ScheduleReminderBanner />
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          BAGIAN 1: INFORMASI SEMINAR PROPOSAL / KEMAJUAN
+          BAGIAN 1: INFORMASI SEMINAR SKRIPSI
       ═══════════════════════════════════════════════════════════════════════ */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 px-1">
@@ -195,7 +195,7 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
               <BookOpen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Informasi Jadwal Seminar Proposal / Kemajuan</h3>
+              <h3 className="text-base font-bold text-slate-900">Informasi Jadwal Seminar Skripsi</h3>
               <p className="text-xs text-slate-500">Tahap prasyarat wajib sebelum mengikuti Sidang Skripsi</p>
             </div>
           </div>
@@ -304,7 +304,7 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
                 <div className="mb-4">
                   <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
                     <Users className="w-4 h-4 text-emerald-600" />
-                    <span>Tim Dosen Seminar Proposal / Kemajuan</span>
+                    <span>Tim Dosen Seminar Skripsi</span>
                   </h4>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Seminar dihadiri oleh Dosen Reviewer dan Dosen Pembimbing
@@ -351,7 +351,7 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-emerald-900">Seminar Proposal / Kemajuan Telah Lulus</h4>
+                  <h4 className="text-sm font-bold text-emerald-900">Seminar Skripsi Telah Lulus</h4>
                   <p className="text-xs text-emerald-800 mt-0.5">
                     Reviewer: <strong>{semReviewer?.name || seminarItem.reviewerName || '-'}</strong> • Pembimbing:{' '}
                     <strong>{semAdvisor?.name || seminarItem.advisorName || '-'}</strong>
@@ -400,7 +400,7 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-emerald-900">Prasyarat Seminar Proposal / Kemajuan Terpenuhi (Lulus)</h4>
+                <h4 className="text-sm font-bold text-emerald-900">Prasyarat Seminar Skripsi Terpenuhi (Lulus)</h4>
                 <p className="text-xs text-emerald-800 mt-0.5">
                   Dosen Reviewer: <strong>{p1?.name || sidangItem?.reviewerName || '-'}</strong> • Dosen Pembimbing:{' '}
                   <strong>{p2?.name || sidangItem?.advisorName || '-'}</strong>

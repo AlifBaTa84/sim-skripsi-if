@@ -77,28 +77,28 @@ export const ImportStudentsView: React.FC<ImportStudentsViewProps> = ({ onSucces
         'NIM': '10120301',
         'Nama': 'FARHAN KURNIAWAN',
         'Judul': 'Sistem Rekomendasi Pemilihan Dosen Pembimbing Menggunakan Algoritma Content-Based Filtering',
-        'Jenis': 'Seminar Proposal',
+        'Jenis': 'Seminar Skripsi',
         'Dosen Pembimbing': 'Andri Heryandi, S.T., M.T.'
       },
       {
         'NIM': '10120305',
         'Nama': 'TIARA ANGGRAENI',
         'Judul': 'Penerapan Algoritma YOLOv8 untuk Deteksi Rambu Lalu Lintas Secara Real-Time pada Kendaraan Otonom',
-        'Jenis': 'Seminar Proposal',
+        'Jenis': 'Seminar Skripsi',
         'Dosen Pembimbing': 'Chrismikha Hardyanto, M.Kom.'
       },
       {
         'NIM': '10120310',
         'Nama': 'RIZKY RAMADHAN',
         'Judul': 'Pengembangan Aplikasi Pemantau Kualitas Udara IoT Berbasis ESP32 dan Dashboard Web',
-        'Jenis': 'Seminar Proposal',
+        'Jenis': 'Seminar Skripsi',
         'Dosen Pembimbing': 'Sopian Alviana, M.Kom.'
       },
       {
         'NIM': '10120315',
         'Nama': 'AULIA CITRA LESTARI',
         'Judul': 'Klasifikasi Tingkat Kematangan Buah Kopi Menggunakan Support Vector Machine Berbasis Fitur Warna HSV',
-        'Jenis': 'Seminar Proposal',
+        'Jenis': 'Seminar Skripsi',
         'Dosen Pembimbing': 'Dr. Marliana Budhiningtias, M.Si.'
       }
     ];

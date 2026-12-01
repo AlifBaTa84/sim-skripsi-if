@@ -103,7 +103,7 @@ export function processImportRows(
     const nim = findValue(['nim', 'nomorinduk', 'student_id']);
     const nama = findValue(['nama', 'namamahasiswa', 'namalengkap', 'student_name']);
     const judul = findValue(['judul', 'judultugasakhir', 'judulskripsi', 'title']);
-    const jenis = findValue(['jenis', 'jenissidang', 'tipe', 'type']) || 'Seminar Proposal';
+    const jenis = findValue(['jenis', 'jenissidang', 'tipe', 'type']) || 'Seminar Skripsi';
     const dosenPembimbing = findValue(['dosenpembimbing', 'pembimbing', 'advisor', 'pembimbing1']);
     const dosenReviewer = findValue(['dosenreviewer', 'reviewer', 'pengujireviewer', 'pengujiseminar']);
     const nilaiSeminar = findValue(['nilaiseminar', 'nilai', 'score', 'nilaisempro']);
@@ -361,21 +361,21 @@ export function downloadSampleTemplate(format: 'csv' | 'xlsx' = 'xlsx', activity
           'NIM': '10120301',
           'Nama': 'FARHAN KURNIAWAN',
           'Judul': 'Sistem Rekomendasi Pemilihan Dosen Pembimbing Menggunakan Algoritma Content-Based Filtering',
-          'Jenis': 'Seminar Proposal',
+          'Jenis': 'Seminar Skripsi',
           'Dosen Pembimbing': 'Andri Heryandi, S.T., M.T.'
         },
         {
           'NIM': '10120305',
           'Nama': 'TIARA ANGGRAENI',
           'Judul': 'Penerapan Algoritma YOLOv8 untuk Deteksi Rambu Lalu Lintas Secara Real-Time pada Kendaraan Otonom',
-          'Jenis': 'Seminar Proposal',
+          'Jenis': 'Seminar Skripsi',
           'Dosen Pembimbing': 'Chrismikha Hardyanto, M.Kom.'
         },
         {
           'NIM': '10120310',
           'Nama': 'RIZKY RAMADHAN',
           'Judul': 'Pengembangan Aplikasi Pemantau Kualitas Udara IoT Berbasis ESP32 dan Dashboard Web',
-          'Jenis': 'Seminar Proposal',
+          'Jenis': 'Seminar Skripsi',
           'Dosen Pembimbing': 'Sopian Alviana, M.Kom.'
         }
       ]

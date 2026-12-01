@@ -338,7 +338,7 @@ export const InteractiveMatrixBoard: React.FC<InteractiveMatrixBoardProps> = ({
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-1 truncate">
-                Papan penjadwalan terpadu untuk Seminar Proposal dan Sidang Skripsi pada periode akademik terpilih.
+                Papan penjadwalan terpadu untuk Seminar Skripsi dan Sidang Skripsi pada periode akademik terpilih.
               </p>
             </div>
           </div>

@@ -42,7 +42,7 @@ export const Topbar: React.FC<TopbarProps> = ({
       case 'schedule':
         return { title: 'Papan Jadwal' };
       case 'rekapitulasi':
-        return { title: 'Rekapitulasi Jadwal Sidang Skripsi' };
+        return { title: 'Rekap & Laporan Seminar & Sidang' };
       case 'impor':
         return { title: 'Impor Data Mahasiswa Sidang' };
       case 'audit':

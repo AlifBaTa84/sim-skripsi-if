@@ -278,7 +278,7 @@ export class ScheduleDatabaseRepository {
       });
     });
 
-    // 2. Petakan Seminar Proposal/Kemajuan (same_schedule & cross_period)
+    // 2. Petakan Seminar Skripsi (same_schedule & cross_period)
     pendaftaranSem.forEach((reg) => {
       const student = mhsMap.get(reg.mahasiswa_nim);
       const adv = dosenMap.get(reg.dosen_pembimbing_id);
@@ -476,9 +476,33 @@ export class ScheduleDatabaseRepository {
 
   /**
    * Menyimpan / memperbarui akun pengguna
+   * Jika is_ketua_panitia bernilai true, otomatis menonaktifkan status Ketua Panitia pada akun lain.
    */
   public async saveUser(user: PenggunaRecord): Promise<void> {
+    if (user.is_ketua_panitia) {
+      const allUsers = await this.getUsers();
+      const now = new Date().toISOString();
+      for (const other of allUsers) {
+        if (other.id !== user.id && other.is_ketua_panitia) {
+          await dbEngine.put(STORES.PENGGUNA, {
+            ...other,
+            is_ketua_panitia: false,
+            updated_at: now,
+          });
+        }
+      }
+    }
     await dbEngine.put(STORES.PENGGUNA, user);
+  }
+
+  /**
+   * Mengambil akun dosen yang sedang menjabat sebagai Ketua Panitia Skripsi
+   */
+  public async getKetuaPanitia(): Promise<PenggunaRecord | undefined> {
+    const allUsers = await this.getUsers();
+    return allUsers.find(
+      (u) => u.is_ketua_panitia && u.roles.includes('dosen') && u.is_active !== false
+    );
   }
 
   /**

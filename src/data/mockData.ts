@@ -715,7 +715,7 @@ export const INITIAL_SCHEDULE_ITEMS: ScheduleItem[] = [
     timeSlotId: 'slot-2', // 10.30 - 11.45
     roomId: 'room-2',     // R4417
     status: 'scheduled',
-    notes: 'Naskah seminar proposal BAB 1-3 lengkap dan telah disetujui pembimbing.',
+    notes: 'Naskah seminar skripsi BAB 1-3 lengkap dan telah disetujui pembimbing.',
   },
 
   // 2. Seminar Belum Terjadwal (Reviewer Belum Ditentukan oleh Admin)

@@ -124,7 +124,7 @@ export const DraggableQueueCard: React.FC<DraggableQueueCardProps> = ({
           {!isSeminar && item.isSeminarPassed && (
             <span
               className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1 whitespace-nowrap"
-              title="Memenuhi syarat: Telah Lulus Seminar Proposal"
+              title="Memenuhi syarat: Telah Lulus Seminar Skripsi"
             >
               <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
               <span>Seminar Lulus</span>
