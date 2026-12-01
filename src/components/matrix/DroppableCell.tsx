@@ -14,7 +14,6 @@ interface DroppableCellProps {
   /** Called when an empty cell is clicked (admin quick-schedule) */
   onClickEmpty?: (slotId: string, roomId: string) => void;
   onAssignExaminer3?: (item: ScheduleItem) => void;
-  onRecordSeminarResult?: (item: ScheduleItem) => void;
   onViewSeminarHistory?: (item: ScheduleItem) => void;
 }
 
@@ -25,7 +24,6 @@ export const DroppableCell: React.FC<DroppableCellProps> = ({
   lecturers,
   onClickEmpty,
   onAssignExaminer3,
-  onRecordSeminarResult,
   onViewSeminarHistory,
 }) => {
   const { activeDragItem, selectedDate, schedules, rooms } = useSchedule();
@@ -93,7 +91,6 @@ export const DroppableCell: React.FC<DroppableCellProps> = ({
             lecturers={lecturers}
             room={room}
             onAssignExaminer3={onAssignExaminer3}
-            onRecordSeminarResult={onRecordSeminarResult}
             onViewSeminarHistory={onViewSeminarHistory}
           />
         </div>

@@ -1487,8 +1487,25 @@ export const ScheduleProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'Seminar sudah selesai dan terkunci.' };
     }
 
+    // Validasi kelengkapan data Reviewer sebelum status Seminar dapat diselesaikan
+    if (!assessment.executionStatus) {
+      addToast('error', 'Data Berita Acara Belum Lengkap', 'Pilih hasil pelaksanaan seminar (Lancar dan Tertib atau Dijumpai Masalah).');
+      return { success: false, error: 'Hasil pelaksanaan seminar wajib dipilih.' };
+    }
+    if (
+      assessment.executionStatus === 'bermasalah' &&
+      (!assessment.executionIssues || assessment.executionIssues.length === 0)
+    ) {
+      addToast('error', 'Rincian Masalah Wajib Diisi', 'Tuliskan minimal 1 poin masalah yang dijumpai pada Berita Acara.');
+      return { success: false, error: 'Rincian masalah wajib diisi.' };
+    }
+    if (assessment.revisionDays === undefined || assessment.revisionDays < 0 || assessment.revisionDays > 14) {
+      addToast('error', 'Masa Perbaikan Tidak Valid', 'Masa perbaikan maksimal adalah 14 hari.');
+      return { success: false, error: 'Masa perbaikan maksimal 14 hari.' };
+    }
+
     const result: 'lulus' | 'belum_lulus' = assessment.nilaiAkhir >= 60 ? 'lulus' : 'belum_lulus';
-    return recordSeminarResult(itemId, result, assessment.nilaiAkhir, assessment.feedback, assessment);
+    return recordSeminarResult(itemId, result, assessment.nilaiAkhir, undefined, assessment);
   }, [schedules, role, currentLecturerId, recordSeminarResult, addToast]);
 
   // Menjadwalkan Ulang Seminar yang Belum Lulus (Aturan 2.2: same_schedule)

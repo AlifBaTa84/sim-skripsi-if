@@ -79,14 +79,22 @@ export function calculateSeminarGrade(nilaiAkhir: number): SeminarGrade {
   return 'TIDAK_LULUS';
 }
 
+export interface SeminarBeritaAcaraMeta {
+  executionStatus?: 'lancar' | 'bermasalah';
+  executionIssues?: string[];
+  revisionDays?: number;
+  revisionStartDate?: string;
+  revisionEndDate?: string;
+}
+
 export function calculateSeminarScore(
   presentasi: number,
   penguasaanMateri: number,
   penulisan: number,
   hasilAkhir: number,
-  feedback?: string,
   submittedBy?: string,
-  correctionPoints?: string[]
+  correctionPoints?: string[],
+  beritaAcaraMeta?: SeminarBeritaAcaraMeta
 ): SeminarAssessment {
   const p = clampScore(presentasi);
   const pm = clampScore(penguasaanMateri);
@@ -111,8 +119,12 @@ export function calculateSeminarScore(
     nilaiAkhir,
     grade,
     isPassed,
-    feedback,
     correctionPoints: correctionPoints?.map((pt) => pt.trim()).filter(Boolean),
+    executionStatus: beritaAcaraMeta?.executionStatus,
+    executionIssues: beritaAcaraMeta?.executionIssues?.map((i) => i.trim()).filter(Boolean),
+    revisionDays: beritaAcaraMeta?.revisionDays,
+    revisionStartDate: beritaAcaraMeta?.revisionStartDate,
+    revisionEndDate: beritaAcaraMeta?.revisionEndDate,
     submittedAt: new Date().toISOString(),
     submittedBy,
   };

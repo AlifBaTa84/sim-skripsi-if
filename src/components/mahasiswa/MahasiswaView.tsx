@@ -37,7 +37,10 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
   } = useSchedule();
 
   const [printTargetItem, setPrintTargetItem] = useState<ScheduleItem | null>(null);
-  const [lembarKoreksiItem, setLembarKoreksiItem] = useState<ScheduleItem | null>(null);
+  const [seminarDocTarget, setSeminarDocTarget] = useState<{
+    item: ScheduleItem;
+    doc: 'berita_acara' | 'lembar_koreksi';
+  } | null>(null);
 
   // Ambil semua agenda milik mahasiswa berdasarkan NIM aktif
   const studentItems = currentStudentNim
@@ -172,13 +175,22 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
             </button>
           )}
           {seminarItem && (isSeminarScheduled || isSeminarCompleted) && (
-            <button
-              onClick={() => setLembarKoreksiItem(seminarItem)}
-              className="flex items-center gap-2 h-10 px-4 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shadow-2xs transition-all"
-            >
-              <Printer className="w-4 h-4 text-emerald-600" />
-              <span>Cetak Lembar Koreksi</span>
-            </button>
+            <>
+              <button
+                onClick={() => setSeminarDocTarget({ item: seminarItem, doc: 'berita_acara' })}
+                className="flex items-center gap-2 h-10 px-4 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shadow-2xs transition-all"
+              >
+                <Printer className="w-4 h-4 text-emerald-600" />
+                <span>Berita Acara Seminar</span>
+              </button>
+              <button
+                onClick={() => setSeminarDocTarget({ item: seminarItem, doc: 'lembar_koreksi' })}
+                className="flex items-center gap-2 h-10 px-4 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shadow-2xs transition-all"
+              >
+                <Printer className="w-4 h-4 text-emerald-600" />
+                <span>Lembar Koreksi</span>
+              </button>
+            </>
           )}
           {sidangItem && isSidangScheduled && (
             <button
@@ -377,11 +389,19 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => setLembarKoreksiItem(seminarItem)}
+                  onClick={() => setSeminarDocTarget({ item: seminarItem, doc: 'berita_acara' })}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-100 border border-emerald-300 rounded-xl transition-colors shadow-2xs"
                 >
                   <Printer className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Cetak Lembar Koreksi</span>
+                  <span>Berita Acara</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSeminarDocTarget({ item: seminarItem, doc: 'lembar_koreksi' })}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-100 border border-emerald-300 rounded-xl transition-colors shadow-2xs"
+                >
+                  <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Lembar Koreksi</span>
                 </button>
               </div>
             </div>
@@ -718,13 +738,13 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
         />
       )}
 
-      {/* Modal Cetak Lembar Koreksi Seminar Skripsi (Mahasiswa) */}
+      {/* Modal Cetak Berita Acara & Lembar Koreksi Seminar Skripsi (Mahasiswa) */}
       <PrintSeminarDocumentsModal
-        item={lembarKoreksiItem}
-        isOpen={!!lembarKoreksiItem}
-        onClose={() => setLembarKoreksiItem(null)}
-        initialDoc="lembar_koreksi"
-        onlyLembarKoreksi={true}
+        item={seminarDocTarget?.item || null}
+        isOpen={!!seminarDocTarget}
+        onClose={() => setSeminarDocTarget(null)}
+        initialDoc={seminarDocTarget?.doc || 'berita_acara'}
+        allowedDocs={['berita_acara', 'lembar_koreksi']}
       />
 
     </div>

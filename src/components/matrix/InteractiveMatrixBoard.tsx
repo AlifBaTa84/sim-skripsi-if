@@ -15,7 +15,6 @@ import { DroppableCell } from './DroppableCell';
 import { UnassignedQueue } from './UnassignedQueue';
 import { QuickScheduleModal } from './QuickScheduleModal';
 import { AssignSeminarReviewerModal } from './AssignSeminarReviewerModal';
-import { RecordSeminarResultModal } from './RecordSeminarResultModal';
 import { SeminarHistoryModal } from './SeminarHistoryModal';
 import { CalendarDatePicker } from '../shared/CalendarDatePicker';
 import { 
@@ -75,7 +74,6 @@ export const InteractiveMatrixBoard: React.FC<InteractiveMatrixBoardProps> = ({
 
   // ── Modals State for Seminar ────────────────────────────────────────────────
   const [selectedSeminarForReviewer, setSelectedSeminarForReviewer] = useState<ScheduleItem | null>(null);
-  const [selectedSeminarForResult, setSelectedSeminarForResult] = useState<ScheduleItem | null>(null);
   const [selectedSeminarForHistory, setSelectedSeminarForHistory] = useState<ScheduleItem | null>(null);
 
   // Pending cell target if dragging a seminar item that hasn't had a reviewer assigned yet
@@ -551,7 +549,6 @@ export const InteractiveMatrixBoard: React.FC<InteractiveMatrixBoardProps> = ({
                               lecturers={lecturers}
                               onClickEmpty={handleEmptyCellClick}
                               onAssignExaminer3={onAssignExaminer3}
-                              onRecordSeminarResult={(item) => setSelectedSeminarForResult(item)}
                               onViewSeminarHistory={(item) => setSelectedSeminarForHistory(item)}
                             />
                           </div>
@@ -646,13 +643,6 @@ export const InteractiveMatrixBoard: React.FC<InteractiveMatrixBoardProps> = ({
         }}
         onAssigned={handleReviewerAssigned}
         skipReviewerAssign={!!pendingSeminarDrop}
-      />
-
-      {/* Record Seminar Result Modal (Section 2.1 & 2.2) */}
-      <RecordSeminarResultModal
-        item={selectedSeminarForResult}
-        isOpen={!!selectedSeminarForResult}
-        onClose={() => setSelectedSeminarForResult(null)}
       />
 
       {/* Seminar Execution History Modal (Section 2.2 same_schedule) */}

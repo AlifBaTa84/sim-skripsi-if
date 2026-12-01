@@ -11,7 +11,7 @@ interface PrintSeminarDocumentsModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialDoc?: SeminarDocType;
-  onlyLembarKoreksi?: boolean;
+  allowedDocs?: SeminarDocType[];
 }
 
 function formatDashedIndonesianDate(dateStr?: string): { dayAndDate: string; dateOnly: string } {
@@ -42,30 +42,49 @@ function formatDashedIndonesianDate(dateStr?: string): { dayAndDate: string; dat
   };
 }
 
+function addDaysToIsoDate(dateStr: string, days: number): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
 export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProps> = ({
   item,
   isOpen,
   onClose,
   initialDoc = 'berita_acara',
-  onlyLembarKoreksi = false,
+  allowedDocs,
 }) => {
   const { lecturers, academicPeriods, activePeriod, schedules } = useSchedule();
-  const [docType, setDocType] = useState<SeminarDocType>(
-    onlyLembarKoreksi ? 'lembar_koreksi' : initialDoc
-  );
+  const visibleTabs = useMemo(() => {
+    const allTabs = [
+      { id: 'berita_acara' as const, label: 'Berita Acara', icon: FileText },
+      { id: 'hasil_evaluasi' as const, label: 'Hasil Evaluasi', icon: ClipboardCheck },
+      { id: 'lembar_koreksi' as const, label: 'Lembar Koreksi', icon: ListChecks },
+      { id: 'all' as const, label: 'Cetak Semua (3 Dokumen)', icon: Layers },
+    ];
+    if (allowedDocs && allowedDocs.length > 0) {
+      return allTabs.filter((t) => allowedDocs.includes(t.id));
+    }
+    return allTabs;
+  }, [allowedDocs]);
+
+  const resolvedInitialDoc =
+    allowedDocs && allowedDocs.length > 0 && !allowedDocs.includes(initialDoc)
+      ? allowedDocs[0]
+      : initialDoc;
+
+  const [docType, setDocType] = useState<SeminarDocType>(resolvedInitialDoc);
 
   useEffect(() => {
     if (isOpen) {
-      setDocType(onlyLembarKoreksi ? 'lembar_koreksi' : initialDoc);
+      setDocType(resolvedInitialDoc);
     }
-  }, [isOpen, initialDoc, onlyLembarKoreksi]);
-
-  // Opsional pelengkap Berita Acara saat cetak
-  const [issue1, setIssue1] = useState('');
-  const [issue2, setIssue2] = useState('');
-  const [revisionDays, setRevisionDays] = useState('');
-  const [revStartDate, setRevStartDate] = useState('');
-  const [revEndDate, setRevEndDate] = useState('');
+  }, [isOpen, resolvedInitialDoc]);
 
   const liveItem = useMemo(
     () => (item ? schedules.find((s) => s.id === item.id) || item : null),
@@ -92,15 +111,27 @@ export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProp
   const assessment = liveItem.seminarAssessment;
   const hasAssessment = Boolean(assessment);
 
-  // Ambil poin koreksi dari input reviewer (atau fallback baris feedback jika tersedia)
+  // Hasil pelaksanaan & masa perbaikan otomatis dari input nilai & koreksi Reviewer
+  const executionStatus = assessment?.executionStatus;
+  const issue1 = assessment?.executionIssues?.[0] || '';
+  const issue2 = assessment?.executionIssues?.[1] || '';
+  const revisionDays =
+    assessment?.revisionDays !== undefined && assessment.revisionDays > 0
+      ? Math.min(14, assessment.revisionDays)
+      : undefined;
+  const rawRevStart = assessment?.revisionStartDate || liveItem.date || '';
+  const rawRevEnd =
+    assessment?.revisionEndDate ||
+    (rawRevStart && revisionDays ? addDaysToIsoDate(rawRevStart, revisionDays) : '');
+  const revStartFormatted =
+    rawRevStart && revisionDays ? formatDashedIndonesianDate(rawRevStart).dateOnly : '';
+  const revEndFormatted =
+    rawRevEnd && revisionDays ? formatDashedIndonesianDate(rawRevEnd).dateOnly : '';
+
+  // Ambil poin koreksi dari input reviewer
   const rawCorrectionPoints =
     assessment?.correctionPoints && assessment.correctionPoints.length > 0
       ? assessment.correctionPoints
-      : assessment?.feedback
-      ? assessment.feedback
-          .split(/\r?\n/)
-          .map((s) => s.trim())
-          .filter(Boolean)
       : [];
 
   const totalCorrectionRows = Math.max(10, rawCorrectionPoints.length);
@@ -196,9 +227,19 @@ export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProp
         <div className="mt-5 space-y-2">
           <div className="font-semibold">Dengan Hasilnya sebagai berikut :</div>
           <div className="pl-4 space-y-1.5">
-            <div>a. Lancar dan Tertib</div>
+            <div className="flex items-center gap-2">
+              <span className={executionStatus === 'lancar' ? 'font-bold' : ''}>
+                a. Lancar dan Tertib
+              </span>
+              {executionStatus === 'lancar' && <span className="font-bold">[✓]</span>}
+            </div>
             <div>
-              <div>b. Dijumpai masalah berupa :</div>
+              <div className="flex items-center gap-2">
+                <span className={executionStatus === 'bermasalah' ? 'font-bold' : ''}>
+                  b. Dijumpai masalah berupa :
+                </span>
+                {executionStatus === 'bermasalah' && <span className="font-bold">[✓]</span>}
+              </div>
               <div className="pl-6 mt-1.5 space-y-2">
                 <div className="flex items-end gap-2">
                   <span>1.</span>
@@ -223,15 +264,15 @@ export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProp
           <p className="leading-relaxed">
             Perbaikan dilakukan selama{' '}
             <span className="inline-block min-w-[40px] border-b border-dotted border-slate-700 text-center font-semibold">
-              {revisionDays || ''}
+              {revisionDays ?? ''}
             </span>{' '}
             hari terhitung dari tanggal{' '}
             <span className="inline-block min-w-[110px] border-b border-dotted border-slate-700 text-center font-semibold">
-              {revStartDate || ''}
+              {revStartFormatted}
             </span>{' '}
             s/d{' '}
             <span className="inline-block min-w-[110px] border-b border-dotted border-slate-700 text-center font-semibold">
-              {revEndDate || ''}
+              {revEndFormatted}
             </span>
           </p>
           <p className="leading-snug text-[11px]">
@@ -546,14 +587,10 @@ export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProp
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                {onlyLembarKoreksi
-                  ? `Lembar Koreksi Seminar Skripsi — ${liveItem.studentName} (${liveItem.nim})`
-                  : `Cetak Dokumen Seminar Skripsi — ${liveItem.studentName} (${liveItem.nim})`}
+                Cetak Dokumen Seminar Skripsi — {liveItem.studentName} ({liveItem.nim})
               </h3>
               <p className="text-xs text-slate-500">
-                {onlyLembarKoreksi
-                  ? 'Format Resmi UNIKOM (A4 Portrait) • Poin koreksi otomatis mengikuti input Dosen Reviewer'
-                  : 'Format Resmi UNIKOM (A4 Portrait) • Nilai & Poin Koreksi otomatis mengikuti input Reviewer'}
+                Format Resmi UNIKOM (A4 Portrait) • Data jadwal &amp; poin koreksi otomatis mengikuti input Dosen Reviewer
               </p>
             </div>
 
@@ -578,17 +615,10 @@ export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProp
           </div>
 
           {/* Document Switcher Tabs */}
-          {!onlyLembarKoreksi && (
+          {visibleTabs.length > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
-                {(
-                  [
-                    { id: 'berita_acara', label: '1. Berita Acara', icon: FileText },
-                    { id: 'hasil_evaluasi', label: '2. Hasil Evaluasi', icon: ClipboardCheck },
-                    { id: 'lembar_koreksi', label: '3. Lembar Koreksi', icon: ListChecks },
-                    { id: 'all', label: 'Cetak Semua (3 Dokumen)', icon: Layers },
-                  ] as const
-                ).map((tab) => {
+                {visibleTabs.map((tab, idx) => {
                   const Icon = tab.icon;
                   const active = docType === tab.id;
                   return (
@@ -603,52 +633,11 @@ export const PrintSeminarDocumentsModal: React.FC<PrintSeminarDocumentsModalProp
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
-                      <span>{tab.label}</span>
+                      <span>{tab.id === 'all' ? tab.label : `${idx + 1}. ${tab.label}`}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
-          )}
-
-          {/* Quick-fill Berita Acara fields (optional) */}
-          {!onlyLembarKoreksi && (docType === 'berita_acara' || docType === 'all') && (
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
-              <input
-                type="text"
-                value={issue1}
-                onChange={(e) => setIssue1(e.target.value)}
-                placeholder="Masalah 1 (opsional)"
-                className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
-              <input
-                type="text"
-                value={issue2}
-                onChange={(e) => setIssue2(e.target.value)}
-                placeholder="Masalah 2 (opsional)"
-                className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
-              <input
-                type="text"
-                value={revisionDays}
-                onChange={(e) => setRevisionDays(e.target.value)}
-                placeholder="Lama perbaikan (hari)"
-                className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
-              <input
-                type="text"
-                value={revStartDate}
-                onChange={(e) => setRevStartDate(e.target.value)}
-                placeholder="Tgl mulai (mis. 21-12-2024)"
-                className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
-              <input
-                type="text"
-                value={revEndDate}
-                onChange={(e) => setRevEndDate(e.target.value)}
-                placeholder="Tgl selesai (mis. 28-12-2024)"
-                className="h-8 px-2.5 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
             </div>
           )}
         </div>
