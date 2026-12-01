@@ -26,6 +26,7 @@ import { ScheduleItem } from '../../types';
 import { SidangGradingModal, ExaminerGradingRole } from './SidangGradingModal';
 import { SeminarGradingModal } from './SeminarGradingModal';
 import { ScheduleReminderBanner } from '../shared/ScheduleReminderBanner';
+import { PrintSeminarDocumentsModal } from '../seminar/PrintSeminarDocumentsModal';
 
 export interface DosenViewProps {
   viewMode?: 'personal' | 'master';
@@ -46,6 +47,7 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
   const [searchTerm, setSearchTerm] = useState('');
   const [gradingTarget, setGradingTarget] = useState<{ item: ScheduleItem; role: ExaminerGradingRole } | null>(null);
   const [seminarGradingTarget, setSeminarGradingTarget] = useState<ScheduleItem | null>(null);
+  const [printingSeminarDocItem, setPrintingSeminarDocItem] = useState<ScheduleItem | null>(null);
 
   const currentLecturer = lecturers.find(l => l.id === currentLecturerId) || lecturers[0] || {
     id: '',
@@ -436,6 +438,17 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                           </div>
                         )}
                       </div>
+                      <div className="flex justify-end pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setPrintingSeminarDocItem(item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-2xs transition-colors"
+                          title="Cetak Berita Acara, Hasil Evaluasi, dan Lembar Koreksi Seminar Skripsi"
+                        >
+                          <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Cetak Dokumen Seminar</span>
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -739,6 +752,13 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
           lecturerName={currentLecturer.name}
           isOpen={!!seminarGradingTarget}
           onClose={() => setSeminarGradingTarget(null)}
+        />
+
+        {/* ── Modal Cetak Dokumen Seminar Skripsi (Berita Acara, Hasil Evaluasi, Lembar Koreksi) ── */}
+        <PrintSeminarDocumentsModal
+          item={printingSeminarDocItem}
+          isOpen={!!printingSeminarDocItem}
+          onClose={() => setPrintingSeminarDocItem(null)}
         />
         </div>
 

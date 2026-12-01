@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { TrendingUp, PieChart, BarChart3 } from 'lucide-react';
+import { TrendingUp, PieChart } from 'lucide-react';
 import { AcademicPeriod } from '../../types';
 
 export interface PeriodStatItem {
@@ -120,13 +120,12 @@ export const ActivityAnalyticsCharts: React.FC<ActivityAnalyticsChartsProps> = (
     return { radius, strokeWidth, circumference, segments };
   }, [statusCounts]);
 
-  const maxComparisonTotal = Math.max(1, ...chronologicalStats.map((s) => s.total));
   const activityLabel = activeTab === 'seminar' ? 'Seminar' : 'Sidang';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       {/* 1. Grafik Tren Jumlah Pengajuan Berdasarkan Periode Akademik */}
-      <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
+      <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -240,7 +239,7 @@ export const ActivityAnalyticsCharts: React.FC<ActivityAnalyticsChartsProps> = (
       </div>
 
       {/* 2. Grafik Distribusi Status (Selesai, Terjadwal, Antrean) */}
-      <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
+      <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <PieChart className="w-4 h-4" />
@@ -309,95 +308,6 @@ export const ActivityAnalyticsCharts: React.FC<ActivityAnalyticsChartsProps> = (
               </div>
             );
           })}
-        </div>
-      </div>
-
-      {/* 3. Perbandingan Jumlah Pengajuan Antarperiode Akademik */}
-      <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <BarChart3 className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900">
-                Perbandingan Antarperiode
-              </h3>
-              <p className="text-[11px] text-slate-500">Komposisi Selesai, Terjadwal, dan Antrean</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-2.5 flex-1 flex flex-col justify-center">
-          {chronologicalStats.length > 0 ? (
-            chronologicalStats.map(({ period, total, completed, scheduled, unassigned, isHighlighted }) => {
-              const completedPct = (completed / maxComparisonTotal) * 100;
-              const scheduledPct = (scheduled / maxComparisonTotal) * 100;
-              const unassignedPct = (unassigned / maxComparisonTotal) * 100;
-
-              return (
-                <div
-                  key={`cmp-${period.id}`}
-                  className={`p-2 rounded-xl transition-colors ${
-                    isHighlighted ? 'bg-indigo-50/60 border border-indigo-200/70' : 'bg-slate-50/60'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[11px] mb-1">
-                    <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                      <span>
-                        TA {period.academicYear} {period.semester}
-                      </span>
-                      {period.isActive && (
-                        <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800">
-                          Aktif
-                        </span>
-                      )}
-                    </span>
-                    <span className="font-mono font-bold text-slate-700">{total}</span>
-                  </div>
-                  <div className="w-full h-3.5 bg-slate-200/70 rounded-full overflow-hidden flex">
-                    {completed > 0 && (
-                      <div
-                        style={{ width: `${completedPct}%` }}
-                        className="bg-emerald-500 h-full transition-all"
-                        title={`Selesai: ${completed}`}
-                      />
-                    )}
-                    {scheduled > 0 && (
-                      <div
-                        style={{ width: `${scheduledPct}%` }}
-                        className="bg-blue-500 h-full transition-all"
-                        title={`Terjadwal: ${scheduled}`}
-                      />
-                    )}
-                    {unassigned > 0 && (
-                      <div
-                        style={{ width: `${unassignedPct}%` }}
-                        className="bg-orange-500 h-full transition-all"
-                        title={`Antrean: ${unassigned}`}
-                      />
-                    )}
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className="py-10 text-center text-xs text-slate-400">
-              Belum ada data perbandingan periode.
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center justify-center gap-4 text-[10px] font-semibold text-slate-600 mt-3 pt-2.5 border-t border-slate-100">
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" /> Selesai
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-xs bg-blue-500" /> Terjadwal
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-xs bg-orange-500" /> Antrean
-          </span>
         </div>
       </div>
     </div>

@@ -17,6 +17,7 @@ import {
 import { formatIndonesianDate } from '../../utils/formatters';
 import { PrintDraftLabelModal } from './PrintDraftLabelModal';
 import { ScheduleReminderBanner } from '../shared/ScheduleReminderBanner';
+import { PrintSeminarDocumentsModal } from '../seminar/PrintSeminarDocumentsModal';
 
 interface MahasiswaViewProps {
   autoOpenSidangLabel?: boolean;
@@ -36,6 +37,7 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
   } = useSchedule();
 
   const [printTargetItem, setPrintTargetItem] = useState<ScheduleItem | null>(null);
+  const [lembarKoreksiItem, setLembarKoreksiItem] = useState<ScheduleItem | null>(null);
 
   // Ambil semua agenda milik mahasiswa berdasarkan NIM aktif
   const studentItems = currentStudentNim
@@ -167,6 +169,15 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
             >
               <Printer className="w-4 h-4" />
               <span>Cetak Label Draft Seminar</span>
+            </button>
+          )}
+          {seminarItem && (isSeminarScheduled || isSeminarCompleted) && (
+            <button
+              onClick={() => setLembarKoreksiItem(seminarItem)}
+              className="flex items-center gap-2 h-10 px-4 text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl shadow-2xs transition-all"
+            >
+              <Printer className="w-4 h-4 text-emerald-600" />
+              <span>Cetak Lembar Koreksi</span>
             </button>
           )}
           {sidangItem && isSidangScheduled && (
@@ -358,11 +369,21 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
                   </p>
                 </div>
               </div>
-              {seminarItem.seminarScore !== undefined && seminarItem.seminarScore !== '' && (
-                <span className="text-xs font-bold font-mono text-emerald-800 bg-white px-3 py-1.5 rounded-xl border border-emerald-200 self-start sm:self-auto">
-                  Nilai Seminar: {seminarItem.seminarScore}
-                </span>
-              )}
+              <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+                {seminarItem.seminarScore !== undefined && seminarItem.seminarScore !== '' && (
+                  <span className="text-xs font-bold font-mono text-emerald-800 bg-white px-3 py-1.5 rounded-xl border border-emerald-200">
+                    Nilai Seminar: {seminarItem.seminarScore}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setLembarKoreksiItem(seminarItem)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-emerald-800 bg-white hover:bg-emerald-100 border border-emerald-300 rounded-xl transition-colors shadow-2xs"
+                >
+                  <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Cetak Lembar Koreksi</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="bg-white rounded-2xl p-6 border border-emerald-200/80 shadow-sm text-center space-y-4">
@@ -696,6 +717,15 @@ export const MahasiswaView: React.FC<MahasiswaViewProps> = ({
           }}
         />
       )}
+
+      {/* Modal Cetak Lembar Koreksi Seminar Skripsi (Mahasiswa) */}
+      <PrintSeminarDocumentsModal
+        item={lembarKoreksiItem}
+        isOpen={!!lembarKoreksiItem}
+        onClose={() => setLembarKoreksiItem(null)}
+        initialDoc="lembar_koreksi"
+        onlyLembarKoreksi={true}
+      />
 
     </div>
   );

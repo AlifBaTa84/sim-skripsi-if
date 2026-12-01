@@ -85,7 +85,8 @@ export function calculateSeminarScore(
   penulisan: number,
   hasilAkhir: number,
   feedback?: string,
-  submittedBy?: string
+  submittedBy?: string,
+  correctionPoints?: string[]
 ): SeminarAssessment {
   const p = clampScore(presentasi);
   const pm = clampScore(penguasaanMateri);
@@ -111,6 +112,7 @@ export function calculateSeminarScore(
     grade,
     isPassed,
     feedback,
+    correctionPoints: correctionPoints?.map((pt) => pt.trim()).filter(Boolean),
     submittedAt: new Date().toISOString(),
     submittedBy,
   };

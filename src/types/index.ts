@@ -118,6 +118,7 @@ export interface SeminarAssessment {
   grade: SeminarGrade;       // A (>=80), B (70-79.99), C (60-69.99), TIDAK_LULUS (<60)
   isPassed: boolean;         // nilaiAkhir >= 60
   feedback?: string;
+  correctionPoints?: string[]; // Poin-poin koreksi dari Reviewer untuk Lembar Koreksi Seminar Skripsi
   submittedAt?: string;
   submittedBy?: string;
 }

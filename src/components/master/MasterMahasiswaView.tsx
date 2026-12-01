@@ -19,12 +19,14 @@ import {
   ShieldCheck,
   UserPlus,
   Trash2,
-  ClipboardCheck
+  ClipboardCheck,
+  Printer
 } from 'lucide-react';
 import { formatIndonesianDate } from '../../utils/formatters';
 import { AdminResetPasswordModal, ResetTargetUser } from '../admin/AdminResetPasswordModal';
 import { DeleteStudentModal } from './DeleteStudentModal';
 import { SidangGradingModal } from '../dosen/SidangGradingModal';
+import { PrintSeminarDocumentsModal } from '../seminar/PrintSeminarDocumentsModal';
 import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 interface MasterMahasiswaViewProps {
@@ -54,6 +56,7 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
   const [resetTarget, setResetTarget] = useState<ResetTargetUser | null>(null);
   const [deletingStudent, setDeletingStudent] = useState<ScheduleItem | null>(null);
   const [gradingSidangItem, setGradingSidangItem] = useState<ScheduleItem | null>(null);
+  const [printingSeminarDocItem, setPrintingSeminarDocItem] = useState<ScheduleItem | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isBulkDeleteConfirmOpen, setIsBulkDeleteConfirmOpen] = useState(false);
 
@@ -476,6 +479,16 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
                           )}
 
                           <div className="flex items-center gap-1 flex-wrap justify-end mt-0.5">
+                            {item.activityType === 'seminar' && (isScheduled || isCompleted) && (
+                              <button
+                                onClick={() => setPrintingSeminarDocItem(item)}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 px-2.5 py-1 rounded-lg transition-colors border border-emerald-200 shadow-2xs"
+                                title="Cetak Berita Acara, Hasil Evaluasi, dan Lembar Koreksi Seminar"
+                              >
+                                <Printer className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Dokumen</span>
+                              </button>
+                            )}
                             <button
                               onClick={() => setDeletingStudent(item)}
                               className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 hover:text-rose-800 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors border border-rose-200 shadow-2xs"
@@ -598,6 +611,13 @@ export const MasterMahasiswaView: React.FC<MasterMahasiswaViewProps> = ({
         lecturerName="Administrator"
         isOpen={!!gradingSidangItem}
         onClose={() => setGradingSidangItem(null)}
+      />
+
+      {/* Cetak Dokumen Seminar Skripsi Modal */}
+      <PrintSeminarDocumentsModal
+        item={printingSeminarDocItem}
+        isOpen={!!printingSeminarDocItem}
+        onClose={() => setPrintingSeminarDocItem(null)}
       />
     </div>
   );

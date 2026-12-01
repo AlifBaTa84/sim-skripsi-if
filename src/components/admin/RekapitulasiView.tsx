@@ -18,6 +18,7 @@ import {
   BookOpen,
   GraduationCap,
   Eye,
+  Printer,
 } from 'lucide-react';
 import { formatIndonesianDate, exportToCSV } from '../../utils/formatters';
 import { CalendarDatePicker } from '../shared/CalendarDatePicker';
@@ -27,6 +28,7 @@ import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Paginati
 import { OfficialReportDocument } from './OfficialReportDocument';
 import { OfficialReportPreviewModal } from './OfficialReportPreviewModal';
 import { ActivityAnalyticsCharts } from './ActivityAnalyticsCharts';
+import { PrintSeminarDocumentsModal } from '../seminar/PrintSeminarDocumentsModal';
 
 export const RekapitulasiView: React.FC = () => {
   const {
@@ -51,6 +53,7 @@ export const RekapitulasiView: React.FC = () => {
   const [filterDate, setFilterDate] = useState<string>('all');
   const [showComparison, setShowComparison] = useState<boolean>(true);
   const [gradingSidangItem, setGradingSidangItem] = useState<ScheduleItem | null>(null);
+  const [printingSeminarDocItem, setPrintingSeminarDocItem] = useState<ScheduleItem | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState<boolean>(false);
   const [usersList, setUsersList] = useState<PenggunaRecord[]>([]);
 
@@ -981,26 +984,41 @@ export const RekapitulasiView: React.FC = () => {
                           <td className="p-3 align-top text-center font-mono text-xs font-bold text-slate-800">
                             {hasScore ? Number(item.seminarScore).toFixed(2) : '-'}
                           </td>
-                          <td className="p-3 align-top text-center text-xs">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                isSemDone
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          <td className="p-3 align-top text-center text-xs space-y-1.5">
+                            <div>
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isSemDone
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : item.seminarResult === 'belum_lulus'
+                                    ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                    : item.status === 'scheduled'
+                                    ? 'bg-blue-100 text-blue-800 border border-blue-300'
+                                    : 'bg-amber-100 text-amber-800 border border-amber-300'
+                                }`}
+                              >
+                                {isSemDone
+                                  ? 'Lulus (Selesai)'
                                   : item.seminarResult === 'belum_lulus'
-                                  ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                  ? 'Belum Lulus'
                                   : item.status === 'scheduled'
-                                  ? 'bg-blue-100 text-blue-800 border border-blue-300'
-                                  : 'bg-amber-100 text-amber-800 border border-amber-300'
-                              }`}
-                            >
-                              {isSemDone
-                                ? 'Lulus (Selesai)'
-                                : item.seminarResult === 'belum_lulus'
-                                ? 'Belum Lulus'
-                                : item.status === 'scheduled'
-                                ? 'Terjadwal'
-                                : 'Antrean'}
-                            </span>
+                                  ? 'Terjadwal'
+                                  : 'Antrean'}
+                              </span>
+                            </div>
+                            {(item.status === 'scheduled' || isSemDone) && (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() => setPrintingSeminarDocItem(item)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+                                  title="Cetak Berita Acara, Hasil Evaluasi, dan Lembar Koreksi Seminar"
+                                >
+                                  <Printer className="w-3 h-3" />
+                                  <span>Dokumen</span>
+                                </button>
+                              </div>
+                            )}
                           </td>
                         </tr>
                       );
@@ -1178,6 +1196,13 @@ export const RekapitulasiView: React.FC = () => {
         lecturerName="Administrator"
         isOpen={!!gradingSidangItem}
         onClose={() => setGradingSidangItem(null)}
+      />
+
+      {/* Modal Cetak Dokumen Seminar Skripsi (Berita Acara, Hasil Evaluasi, Lembar Koreksi) */}
+      <PrintSeminarDocumentsModal
+        item={printingSeminarDocItem}
+        isOpen={!!printingSeminarDocItem}
+        onClose={() => setPrintingSeminarDocItem(null)}
       />
     </div>
   );
