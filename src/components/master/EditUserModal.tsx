@@ -19,6 +19,8 @@ interface EditUserModalProps {
   onSuccess: (updatedUser: PenggunaRecord) => void;
   user: PenggunaRecord | null;
   existingEmails: string[];
+  academicYears?: string[];
+  activeAcademicYear?: string;
 }
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({
@@ -27,15 +29,25 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
   onSuccess,
   user,
   existingEmails,
+  academicYears = [],
+  activeAcademicYear,
 }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [roleUtama, setRoleUtama] = useState<UserRole>('admin');
   const [isAlsoAdmin, setIsAlsoAdmin] = useState(false);
-  const [isKetuaPanitia, setIsKetuaPanitia] = useState(false);
+  const [ketuaPanitiaYears, setKetuaPanitiaYears] = useState<string[]>([]);
   const [studentNim, setStudentNim] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const availableYears = Array.from(
+    new Set([
+      ...academicYears,
+      ...(activeAcademicYear ? [activeAcademicYear] : []),
+      ...(user?.ketua_panitia_years || []),
+    ])
+  ).sort().reverse();
 
   useEffect(() => {
     if (user) {
@@ -43,12 +55,18 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
       setEmail(user.email || '');
       setRoleUtama(user.role_utama || (user.roles[0] || 'admin'));
       setIsAlsoAdmin(user.roles.includes('admin') && user.roles.includes('dosen'));
-      setIsKetuaPanitia(Boolean(user.is_ketua_panitia));
+      if (user.ketua_panitia_years && user.ketua_panitia_years.length > 0) {
+        setKetuaPanitiaYears(user.ketua_panitia_years);
+      } else if (user.is_ketua_panitia && activeAcademicYear) {
+        setKetuaPanitiaYears([activeAcademicYear]);
+      } else {
+        setKetuaPanitiaYears([]);
+      }
       setStudentNim(user.student_nim || '');
       setIsActive(user.is_active !== false);
       setError(null);
     }
-  }, [user]);
+  }, [user, activeAcademicYear]);
 
   if (!isOpen || !user) return null;
 
@@ -98,6 +116,8 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
       roles.push('admin');
     }
 
+    const finalYears = roleUtama === 'dosen' ? ketuaPanitiaYears : [];
+
     const updated: PenggunaRecord = {
       ...user,
       nama: trimmedName,
@@ -105,7 +125,8 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
       roles,
       role_utama: roleUtama,
       student_nim: roleUtama === 'mahasiswa' ? trimmedNim : user.student_nim,
-      is_ketua_panitia: roleUtama === 'dosen' ? isKetuaPanitia : false,
+      ketua_panitia_years: finalYears,
+      is_ketua_panitia: finalYears.length > 0,
       is_active: isActive,
       updated_at: new Date().toISOString(),
     };
@@ -201,19 +222,46 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({
                 />
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-center justify-between">
+              <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2.5">
                 <div>
-                  <div className="text-xs font-bold text-amber-950">Status: Ketua Panitia Skripsi</div>
+                  <div className="text-xs font-bold text-amber-950">Status: Ketua Panitia Skripsi per Tahun Akademik</div>
                   <div className="text-[11px] text-amber-800">
-                    Nama &amp; NIP dosen ini akan muncul di laporan rekapitulasi Seminar &amp; Sidang
+                    Pilih tahun akademik jabatan. Nama &amp; NIP dosen ini otomatis tampil di laporan rekapitulasi tahun terkait.
                   </div>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={isKetuaPanitia}
-                  onChange={(e) => setIsKetuaPanitia(e.target.checked)}
-                  className="w-4 h-4 rounded text-amber-600 border-amber-300 focus:ring-amber-500 cursor-pointer"
-                />
+                <div className="flex flex-wrap gap-2">
+                  {availableYears.length > 0 ? (
+                    availableYears.map((yr) => {
+                      const checked = ketuaPanitiaYears.includes(yr);
+                      return (
+                        <button
+                          key={yr}
+                          type="button"
+                          onClick={() =>
+                            setKetuaPanitiaYears((prev) =>
+                              prev.includes(yr) ? prev.filter((y) => y !== yr) : [...prev, yr]
+                            )
+                          }
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                            checked
+                              ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
+                              : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-100/60'
+                          }`}
+                        >
+                          {checked && <Check className="w-3.5 h-3.5" />}
+                          <span>TA {yr}</span>
+                          {yr === activeAcademicYear && (
+                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${checked ? 'bg-amber-500 text-white' : 'bg-amber-100 text-amber-800'}`}>
+                              Aktif
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <span className="text-[11px] text-amber-700 italic">Belum ada data Tahun Akademik.</span>
+                  )}
+                </div>
               </div>
             </div>
           )}

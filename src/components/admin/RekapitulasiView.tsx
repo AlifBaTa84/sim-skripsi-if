@@ -51,17 +51,17 @@ export const RekapitulasiView: React.FC = () => {
   const [filterDate, setFilterDate] = useState<string>('all');
   const [showComparison, setShowComparison] = useState<boolean>(true);
   const [gradingSidangItem, setGradingSidangItem] = useState<ScheduleItem | null>(null);
-  const [ketuaPanitiaUser, setKetuaPanitiaUser] = useState<PenggunaRecord | null>(null);
+  const [usersList, setUsersList] = useState<PenggunaRecord[]>([]);
 
   useEffect(() => {
     let mounted = true;
     dbRepository
-      .getKetuaPanitia()
-      .then(u => {
-        if (mounted) setKetuaPanitiaUser(u || null);
+      .getUsers()
+      .then(list => {
+        if (mounted) setUsersList(list || []);
       })
       .catch(err => {
-        console.warn('Gagal memuat Ketua Panitia Skripsi:', err);
+        console.warn('Gagal memuat data pengguna:', err);
       });
     return () => {
       mounted = false;
@@ -70,8 +70,29 @@ export const RekapitulasiView: React.FC = () => {
 
   const lecturerMap = new Map(lecturers.map(l => [l.id, l.name]));
   const lecturerObjMap = new Map(lecturers.map(l => [l.id, l]));
+  const roomMap = new Map(rooms.map(r => [r.id, r.name]));
+  const timeSlotMap = new Map(timeSlots.map(t => [t.id, t.label]));
+  const periodMap = new Map(academicPeriods.map(p => [p.id, p]));
+
+  // Tentukan Tahun Akademik sasaran laporan (dari filter tahun/periode atau periode aktif)
+  const reportAcademicYear = useMemo(() => {
+    if (selectedYearFilter !== 'all') return selectedYearFilter;
+    if (selectedPeriodFilter !== 'all' && selectedPeriodFilter !== 'active') {
+      return periodMap.get(selectedPeriodFilter)?.academicYear || activePeriod?.academicYear || '';
+    }
+    return activePeriod?.academicYear || '';
+  }, [selectedYearFilter, selectedPeriodFilter, periodMap, activePeriod]);
 
   const ketuaPanitiaInfo = useMemo(() => {
+    const activeDosen = usersList.filter(u => u.roles.includes('dosen') && u.is_active !== false);
+    const ketuaPanitiaUser =
+      (reportAcademicYear
+        ? activeDosen.find(u => u.ketua_panitia_years?.includes(reportAcademicYear))
+        : undefined) ||
+      activeDosen.find(
+        u => u.is_ketua_panitia && (!u.ketua_panitia_years || u.ketua_panitia_years.length === 0)
+      );
+
     if (!ketuaPanitiaUser) return null;
     const matchedLecturer =
       (ketuaPanitiaUser.lecturer_id ? lecturerObjMap.get(ketuaPanitiaUser.lecturer_id) : undefined) ||
@@ -89,10 +110,7 @@ export const RekapitulasiView: React.FC = () => {
         ? `NIDN. ${matchedLecturer.nidn}`
         : '',
     };
-  }, [ketuaPanitiaUser, lecturers, lecturerObjMap]);
-  const roomMap = new Map(rooms.map(r => [r.id, r.name]));
-  const timeSlotMap = new Map(timeSlots.map(t => [t.id, t.label]));
-  const periodMap = new Map(academicPeriods.map(p => [p.id, p]));
+  }, [usersList, reportAcademicYear, lecturers, lecturerObjMap]);
 
   const seminarSchedules = useMemo(() =>
     schedules.filter(s => s.activityType === 'seminar'),
@@ -701,7 +719,7 @@ export const RekapitulasiView: React.FC = () => {
               PANITIA SKRIPSI PROGRAM STUDI TEKNIK INFORMATIKA
             </h1>
             <p className="text-xs text-slate-700 mt-1 font-semibold">
-              Tahun Akademik {activePeriod?.academicYear || '-'}
+              Tahun Akademik {reportAcademicYear || activePeriod?.academicYear || '-'}
             </p>
             {filterDate !== 'all' && (
               <p className="text-xs font-bold text-indigo-700 mt-1 print:text-black">

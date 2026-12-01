@@ -171,6 +171,7 @@ export interface PenggunaRecord {
   lecturer_id?: string;         // Relasi FK ke tabel Dosen
   student_nim?: string;         // Relasi FK ke tabel Mahasiswa
   is_ketua_panitia?: boolean;   // Status Ketua Panitia Skripsi (tampil di laporan rekapitulasi)
+  ketua_panitia_years?: string[]; // Tahun Akademik jabatan Ketua Panitia Skripsi (mis. ["2025/2026"])
   is_active: boolean;
   created_at: string;
   updated_at: string;

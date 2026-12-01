@@ -17,6 +17,7 @@ import {
 import { PenggunaRecord } from '../../db/types';
 import { Lecturer, UserRole } from '../../types';
 import { validatePassword } from '../../utils/authValidator';
+import { useSchedule } from '../../context/ScheduleContext';
 
 interface AddUserModalProps {
   isOpen: boolean;
@@ -33,11 +34,19 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
   existingEmails,
   lecturers,
 }) => {
+  const { academicPeriods, activePeriod } = useSchedule();
+  const availableYears = Array.from(
+    new Set([
+      ...academicPeriods.map((p) => p.academicYear),
+      ...(activePeriod ? [activePeriod.academicYear] : []),
+    ])
+  ).sort().reverse();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [roleUtama, setRoleUtama] = useState<UserRole>('admin');
   const [isAlsoAdmin, setIsAlsoAdmin] = useState(false); // Multi-role for lecturer
-  const [isKetuaPanitia, setIsKetuaPanitia] = useState(false);
+  const [ketuaPanitiaYears, setKetuaPanitiaYears] = useState<string[]>([]);
   const [studentNim, setStudentNim] = useState('');
   const [selectedLecturerId, setSelectedLecturerId] = useState('');
   const [password, setPassword] = useState('');
@@ -136,7 +145,8 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
       password_required: true,
       lecturer_id: roleUtama === 'dosen' ? selectedLecturerId || undefined : undefined,
       student_nim: roleUtama === 'mahasiswa' ? trimmedNim : undefined,
-      is_ketua_panitia: roleUtama === 'dosen' ? isKetuaPanitia : false,
+      ketua_panitia_years: roleUtama === 'dosen' ? ketuaPanitiaYears : [],
+      is_ketua_panitia: roleUtama === 'dosen' && ketuaPanitiaYears.length > 0,
       is_active: isActive,
       created_at: now,
       updated_at: now,
@@ -235,18 +245,34 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-sky-100">
+              <div className="pt-2 border-t border-sky-100 space-y-2">
                 <div>
-                  <div className="text-xs font-bold text-amber-950">Status: Ketua Panitia Skripsi</div>
-                  <div className="text-[11px] text-amber-800">Tampilkan di laporan rekapitulasi Seminar &amp; Sidang</div>
+                  <div className="text-xs font-bold text-amber-950">Status: Ketua Panitia Skripsi per Tahun Akademik</div>
+                  <div className="text-[11px] text-amber-800">Tampil di laporan rekapitulasi Seminar &amp; Sidang tahun terkait</div>
                 </div>
-                <input
-                  type="checkbox"
-                  id="ketua-panitia-skripsi"
-                  checked={isKetuaPanitia}
-                  onChange={(e) => setIsKetuaPanitia(e.target.checked)}
-                  className="w-4 h-4 rounded text-amber-600 border-amber-300 focus:ring-amber-500 cursor-pointer"
-                />
+                <div className="flex flex-wrap gap-1.5">
+                  {availableYears.map((yr) => {
+                    const checked = ketuaPanitiaYears.includes(yr);
+                    return (
+                      <button
+                        key={yr}
+                        type="button"
+                        onClick={() =>
+                          setKetuaPanitiaYears((prev) =>
+                            prev.includes(yr) ? prev.filter((y) => y !== yr) : [...prev, yr]
+                          )
+                        }
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                          checked
+                            ? 'bg-amber-600 text-white border-amber-600'
+                            : 'bg-white text-amber-900 border-amber-200 hover:bg-amber-50'
+                        }`}
+                      >
+                        TA {yr}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>

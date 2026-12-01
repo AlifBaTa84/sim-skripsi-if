@@ -29,8 +29,22 @@ import { AdminResetPasswordModal, ResetTargetUser } from '../admin/AdminResetPas
 import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 
 export const MasterPenggunaView: React.FC = () => {
-  const { lecturers, schedules, addToast } = useSchedule();
+  const { lecturers, schedules, academicPeriods, activePeriod, addToast } = useSchedule();
   const { currentUser, isMainAdmin } = useAuth();
+
+  const availableAcademicYears = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...academicPeriods.map((p) => p.academicYear),
+          ...(activePeriod ? [activePeriod.academicYear] : []),
+        ])
+      )
+        .sort()
+        .reverse(),
+    [academicPeriods, activePeriod]
+  );
+  const activeAcademicYear = activePeriod?.academicYear || availableAcademicYears[0] || '';
 
   // Modals state
   const [editingUser, setEditingUser] = useState<PenggunaRecord | null>(null);
@@ -244,6 +258,7 @@ export const MasterPenggunaView: React.FC = () => {
           passwordHash: u.password_hash || defaultPwd,
           isActive: u.is_active,
           isKetuaPanitia: Boolean(u.is_ketua_panitia),
+          ketuaPanitiaYears: u.ketua_panitia_years || [],
           studentNim: u.student_nim,
           lecturerId: u.lecturer_id,
           updatedAt: u.updated_at,
@@ -262,11 +277,15 @@ export const MasterPenggunaView: React.FC = () => {
       // 1. Save to IndexedDB
       await dbRepository.saveUser(updatedUser);
 
-      // 2. Update state (pastikan hanya 1 Ketua Panitia Skripsi aktif)
+      // 2. Update state (pastikan 1 Tahun Akademik hanya memiliki 1 Ketua Panitia Skripsi)
+      const targetYears = updatedUser.ketua_panitia_years || [];
       const updated = storedUsers.map((u) => {
         if (u.id === updatedUser.id) return updatedUser;
-        if (updatedUser.is_ketua_panitia && u.is_ketua_panitia) {
-          return { ...u, is_ketua_panitia: false };
+        if (targetYears.length > 0 && u.ketua_panitia_years?.length) {
+          const remaining = u.ketua_panitia_years.filter((y) => !targetYears.includes(y));
+          if (remaining.length !== u.ketua_panitia_years.length) {
+            return { ...u, ketua_panitia_years: remaining, is_ketua_panitia: remaining.length > 0 };
+          }
         }
         return u;
       });
@@ -282,13 +301,25 @@ export const MasterPenggunaView: React.FC = () => {
     }
   };
 
-  // Handle Toggle Status Ketua Panitia Skripsi (khusus Dosen)
+  // Handle Toggle Status Ketua Panitia Skripsi untuk Tahun Akademik Aktif (khusus Dosen)
   const handleToggleKetuaPanitia = async (targetUser: PenggunaRecord) => {
     if (!targetUser.roles.includes('dosen')) return;
-    const nextStatus = !targetUser.is_ketua_panitia;
+    const yearToToggle = activeAcademicYear || '2025/2026';
+    const currentYears = targetUser.ketua_panitia_years?.length
+      ? [...targetUser.ketua_panitia_years]
+      : targetUser.is_ketua_panitia
+      ? [yearToToggle]
+      : [];
+
+    const hasActiveYear = currentYears.includes(yearToToggle);
+    const nextYears = hasActiveYear
+      ? currentYears.filter((y) => y !== yearToToggle)
+      : [...currentYears, yearToToggle];
+
     const updatedUser: PenggunaRecord = {
       ...targetUser,
-      is_ketua_panitia: nextStatus,
+      ketua_panitia_years: nextYears,
+      is_ketua_panitia: nextYears.length > 0,
       updated_at: new Date().toISOString(),
     };
 
@@ -296,7 +327,11 @@ export const MasterPenggunaView: React.FC = () => {
       await dbRepository.saveUser(updatedUser);
       const updated = storedUsers.map((u) => {
         if (u.id === updatedUser.id) return updatedUser;
-        if (nextStatus && u.is_ketua_panitia) {
+        if (!hasActiveYear && u.ketua_panitia_years?.includes(yearToToggle)) {
+          const remaining = u.ketua_panitia_years.filter((y) => y !== yearToToggle);
+          return { ...u, ketua_panitia_years: remaining, is_ketua_panitia: remaining.length > 0 };
+        }
+        if (!hasActiveYear && u.is_ketua_panitia && (!u.ketua_panitia_years || u.ketua_panitia_years.length === 0)) {
           return { ...u, is_ketua_panitia: false };
         }
         return u;
@@ -304,17 +339,17 @@ export const MasterPenggunaView: React.FC = () => {
       setStoredUsers(updated);
       syncToLocalStorage(updated);
 
-      if (nextStatus) {
+      if (!hasActiveYear) {
         addToast(
           'success',
           'Ketua Panitia Skripsi Ditetapkan',
-          `"${targetUser.nama}" ditetapkan sebagai Ketua Panitia Skripsi dan akan tampil pada laporan rekapitulasi Seminar & Sidang.`
+          `"${targetUser.nama}" ditetapkan sebagai Ketua Panitia Skripsi untuk TA ${yearToToggle}.`
         );
       } else {
         addToast(
           'info',
           'Status Ketua Panitia Dilepas',
-          `Status Ketua Panitia Skripsi untuk "${targetUser.nama}" telah dinonaktifkan.`
+          `Status Ketua Panitia Skripsi TA ${yearToToggle} untuk "${targetUser.nama}" telah dilepas.`
         );
       }
     } catch (err) {
@@ -739,12 +774,17 @@ export const MasterPenggunaView: React.FC = () => {
                               </span>
                             );
                           })}
-                          {user.is_ketua_panitia && user.roles.includes('dosen') && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">
-                              <Award className="w-3 h-3 text-amber-600" />
-                              Ketua Panitia Skripsi
-                            </span>
-                          )}
+                          {user.roles.includes('dosen') &&
+                            ((user.ketua_panitia_years && user.ketua_panitia_years.length > 0) ||
+                              user.is_ketua_panitia) && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300">
+                                <Award className="w-3 h-3 text-amber-600" />
+                                Ketua Panitia Skripsi
+                                {user.ketua_panitia_years && user.ketua_panitia_years.length > 0
+                                  ? ` (${user.ketua_panitia_years.join(', ')})`
+                                  : ''}
+                              </span>
+                            )}
                         </div>
                       </td>
 
@@ -766,24 +806,29 @@ export const MasterPenggunaView: React.FC = () => {
                       {/* Aksi Manajemen */}
                       <td className="py-3 px-4 text-center">
                         <div className="flex items-center justify-center gap-1.5">
-                          {/* Set / Unset Ketua Panitia Skripsi (khusus Dosen) */}
-                          {user.roles.includes('dosen') && (
-                            <button
-                              onClick={() => handleToggleKetuaPanitia(user)}
-                              className={`p-1.5 rounded-lg transition-colors border ${
-                                user.is_ketua_panitia
-                                  ? 'text-amber-700 bg-amber-50 border-amber-300 hover:bg-amber-100'
-                                  : 'text-slate-400 border-transparent hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200'
-                              }`}
-                              title={
-                                user.is_ketua_panitia
-                                  ? 'Lepas status Ketua Panitia Skripsi'
-                                  : 'Set sebagai Ketua Panitia Skripsi (tampil di laporan rekapitulasi)'
-                              }
-                            >
-                              <Award className="w-4 h-4" />
-                            </button>
-                          )}
+                          {/* Set / Unset Ketua Panitia Skripsi untuk TA Aktif (khusus Dosen) */}
+                          {user.roles.includes('dosen') && (() => {
+                            const isKetuaActiveYear =
+                              user.ketua_panitia_years?.includes(activeAcademicYear) ||
+                              (Boolean(user.is_ketua_panitia) && (!user.ketua_panitia_years || user.ketua_panitia_years.length === 0));
+                            return (
+                              <button
+                                onClick={() => handleToggleKetuaPanitia(user)}
+                                className={`p-1.5 rounded-lg transition-colors border ${
+                                  isKetuaActiveYear
+                                    ? 'text-amber-700 bg-amber-50 border-amber-300 hover:bg-amber-100'
+                                    : 'text-slate-400 border-transparent hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200'
+                                }`}
+                                title={
+                                  isKetuaActiveYear
+                                    ? `Lepas status Ketua Panitia Skripsi TA ${activeAcademicYear}`
+                                    : `Set sebagai Ketua Panitia Skripsi TA ${activeAcademicYear}`
+                                }
+                              >
+                                <Award className="w-4 h-4" />
+                              </button>
+                            );
+                          })()}
 
                           {/* Reset Password */}
                           <button
@@ -861,6 +906,8 @@ export const MasterPenggunaView: React.FC = () => {
         onSuccess={handleEditUser}
         user={editingUser}
         existingEmails={storedUsers.map((u) => u.email)}
+        academicYears={availableAcademicYears}
+        activeAcademicYear={activeAcademicYear}
       />
 
       {/* Delete User Modal */}

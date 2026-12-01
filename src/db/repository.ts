@@ -475,18 +475,40 @@ export class ScheduleDatabaseRepository {
   }
 
   /**
-   * Menyimpan / memperbarui akun pengguna
-   * Jika is_ketua_panitia bernilai true, otomatis menonaktifkan status Ketua Panitia pada akun lain.
+   * Menyimpan / memperbarui akun pengguna.
+   * Untuk setiap Tahun Akademik di ketua_panitia_years, otomatis melepas tahun tersebut dari akun dosen lain
+   * agar satu Tahun Akademik hanya memiliki satu Ketua Panitia Skripsi.
    */
   public async saveUser(user: PenggunaRecord): Promise<void> {
-    if (user.is_ketua_panitia) {
+    const targetYears = user.ketua_panitia_years || [];
+    if (targetYears.length > 0 || user.is_ketua_panitia) {
       const allUsers = await this.getUsers();
       const now = new Date().toISOString();
       for (const other of allUsers) {
-        if (other.id !== user.id && other.is_ketua_panitia) {
+        if (other.id === user.id) continue;
+
+        let changed = false;
+        let nextYears = other.ketua_panitia_years ? [...other.ketua_panitia_years] : [];
+        let nextIsKetua = other.is_ketua_panitia;
+
+        if (targetYears.length > 0 && nextYears.length > 0) {
+          const filtered = nextYears.filter((y) => !targetYears.includes(y));
+          if (filtered.length !== nextYears.length) {
+            nextYears = filtered;
+            changed = true;
+          }
+        }
+
+        if (targetYears.length === 0 && user.is_ketua_panitia && other.is_ketua_panitia && nextYears.length === 0) {
+          nextIsKetua = false;
+          changed = true;
+        }
+
+        if (changed) {
           await dbEngine.put(STORES.PENGGUNA, {
             ...other,
-            is_ketua_panitia: false,
+            ketua_panitia_years: nextYears,
+            is_ketua_panitia: nextYears.length > 0 || Boolean(nextIsKetua && nextYears.length === 0),
             updated_at: now,
           });
         }
@@ -496,12 +518,22 @@ export class ScheduleDatabaseRepository {
   }
 
   /**
-   * Mengambil akun dosen yang sedang menjabat sebagai Ketua Panitia Skripsi
+   * Mengambil akun dosen yang sedang menjabat sebagai Ketua Panitia Skripsi (opsional per Tahun Akademik)
    */
-  public async getKetuaPanitia(): Promise<PenggunaRecord | undefined> {
+  public async getKetuaPanitia(academicYear?: string): Promise<PenggunaRecord | undefined> {
     const allUsers = await this.getUsers();
-    return allUsers.find(
-      (u) => u.is_ketua_panitia && u.roles.includes('dosen') && u.is_active !== false
+    const activeDosen = allUsers.filter(
+      (u) => u.roles.includes('dosen') && u.is_active !== false
+    );
+    if (academicYear) {
+      const byYear = activeDosen.find((u) => u.ketua_panitia_years?.includes(academicYear));
+      if (byYear) return byYear;
+      return activeDosen.find(
+        (u) => u.is_ketua_panitia && (!u.ketua_panitia_years || u.ketua_panitia_years.length === 0)
+      );
+    }
+    return activeDosen.find(
+      (u) => (u.ketua_panitia_years && u.ketua_panitia_years.length > 0) || u.is_ketua_panitia
     );
   }
 
