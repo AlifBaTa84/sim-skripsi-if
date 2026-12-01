@@ -54,7 +54,7 @@ export const Topbar: React.FC<TopbarProps> = ({
       case 'master-pengguna':
         return { title: 'Manajemen Akun & Hak Akses' };
       case 'master-dosen':
-        return { title: 'Data Master Dosen Penguji' };
+        return { title: 'Data Master Dosen' };
       case 'master-dosen-detail':
         return { title: 'Detail Mahasiswa Ujian per Dosen' };
       case 'master-mahasiswa':

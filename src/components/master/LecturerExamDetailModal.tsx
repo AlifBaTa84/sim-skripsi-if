@@ -10,7 +10,8 @@ import {
   MapPin, 
   ShieldCheck, 
   GraduationCap, 
-  UserCheck 
+  UserCheck,
+  BookOpen
 } from 'lucide-react';
 import { formatIndonesianDate } from '../../utils/formatters';
 
@@ -28,13 +29,14 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
   const { schedules, rooms, timeSlots } = useSchedule();
 
   const [studentSearch, setStudentSearch] = useState('');
+  const [activityFilter, setActivityFilter] = useState<'all' | 'seminar' | 'sidang'>('all');
   const [roleFilter, setRoleFilter] = useState<'all' | 'p1' | 'p2' | 'p3'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'completed'>('all');
 
   const roomMap = useMemo(() => new Map(rooms.map(r => [r.id, r.name])), [rooms]);
   const timeSlotMap = useMemo(() => new Map(timeSlots.map(t => [t.id, t.label])), [timeSlots]);
 
-  // Schedules where this lecturer is P1, P2, or P3
+  // Schedules where this lecturer is assigned (Seminar Skripsi maupun Sidang Skripsi)
   const assignedSchedules = useMemo(() => {
     if (!lecturer) return [];
     return schedules.filter(
@@ -43,29 +45,45 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
     );
   }, [schedules, lecturer]);
 
-  // Compute breakdown stats
+  const seminarSchedules = useMemo(
+    () => assignedSchedules.filter(s => s.activityType === 'seminar'),
+    [assignedSchedules]
+  );
+
+  const sidangSchedules = useMemo(
+    () => assignedSchedules.filter(s => !s.activityType || s.activityType === 'sidang'),
+    [assignedSchedules]
+  );
+
+  const countSemReviewer = useMemo(() => {
+    if (!lecturer) return 0;
+    return seminarSchedules.filter(s => s.examiner1Id === lecturer.id).length;
+  }, [seminarSchedules, lecturer]);
+
+  const countSemPembimbing = useMemo(() => {
+    if (!lecturer) return 0;
+    return seminarSchedules.filter(s => s.examiner2Id === lecturer.id).length;
+  }, [seminarSchedules, lecturer]);
+
+  const countSemCompleted = useMemo(() => {
+    return seminarSchedules.filter(s => s.status === 'completed' || s.seminarResult === 'lulus').length;
+  }, [seminarSchedules]);
+
+  // Compute Sidang breakdown stats
   const countP1 = useMemo(() => {
     if (!lecturer) return 0;
-    return assignedSchedules.filter(s => s.examiner1Id === lecturer.id).length;
-  }, [assignedSchedules, lecturer]);
+    return sidangSchedules.filter(s => s.examiner1Id === lecturer.id).length;
+  }, [sidangSchedules, lecturer]);
 
   const countP2 = useMemo(() => {
     if (!lecturer) return 0;
-    return assignedSchedules.filter(s => s.examiner2Id === lecturer.id).length;
-  }, [assignedSchedules, lecturer]);
+    return sidangSchedules.filter(s => s.examiner2Id === lecturer.id).length;
+  }, [sidangSchedules, lecturer]);
 
   const countP3 = useMemo(() => {
     if (!lecturer) return 0;
-    return assignedSchedules.filter(s => s.examiner3Id === lecturer.id).length;
-  }, [assignedSchedules, lecturer]);
-
-  const completedCount = useMemo(() => {
-    return assignedSchedules.filter(s => s.status === 'completed').length;
-  }, [assignedSchedules]);
-
-  const scheduledCount = useMemo(() => {
-    return assignedSchedules.filter(s => s.status === 'scheduled').length;
-  }, [assignedSchedules]);
+    return sidangSchedules.filter(s => s.examiner3Id === lecturer.id).length;
+  }, [sidangSchedules, lecturer]);
 
   const total = assignedSchedules.length;
 
@@ -74,14 +92,22 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
     if (!lecturer) return [];
     return assignedSchedules.filter(item => {
       const lecId = lecturer.id;
+      const isSem = item.activityType === 'seminar';
+
+      if (activityFilter === 'seminar' && !isSem) return false;
+      if (activityFilter === 'sidang' && isSem) return false;
 
       // Role filter
       if (roleFilter === 'p1' && item.examiner1Id !== lecId) return false;
       if (roleFilter === 'p2' && item.examiner2Id !== lecId) return false;
-      if (roleFilter === 'p3' && item.examiner3Id !== lecId) return false;
+      if (roleFilter === 'p3' && (isSem || item.examiner3Id !== lecId)) return false;
 
       // Status filter
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      const isDone = isSem
+        ? item.status === 'completed' || item.seminarResult === 'lulus'
+        : item.status === 'completed';
+      if (statusFilter === 'completed' && !isDone) return false;
+      if (statusFilter === 'scheduled' && isDone) return false;
 
       // Search query
       if (studentSearch.trim()) {
@@ -94,7 +120,7 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
 
       return true;
     });
-  }, [assignedSchedules, lecturer, roleFilter, statusFilter, studentSearch]);
+  }, [assignedSchedules, lecturer, activityFilter, roleFilter, statusFilter, studentSearch]);
 
   if (!isOpen || !lecturer) return null;
 
@@ -116,10 +142,10 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 leading-tight">
-                Detail Penugasan Ujian Dosen
+                Detail Penugasan Dosen
               </h3>
               <p className="text-xs text-indigo-700 font-medium mt-0.5">
-                Rekapitulasi beban kerja menguji &amp; daftar mahasiswa yang diuji
+                Rekapitulasi penugasan Seminar Skripsi &amp; Sidang Skripsi dosen
               </p>
             </div>
           </div>
@@ -227,101 +253,256 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
             </div>
 
             {/* KPI Metrics Row for this Lecturer */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 print:grid-cols-4 print:gap-2 print:mt-3 print:break-inside-avoid">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 print:bg-slate-50 print:border-slate-300">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-slate-600 block mb-1">
-                  Total Menguji
-                </span>
-                <p className="text-2xl font-bold text-slate-900 print:text-black font-mono">
-                  {total}
-                </p>
-                <span className="text-xs text-slate-500 print:text-slate-600 font-medium">Mahasiswa</span>
-              </div>
+            {activityFilter === 'seminar' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 print:grid-cols-4 print:gap-2 print:mt-3 print:break-inside-avoid">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-slate-600 block mb-1">
+                    Total Seminar
+                  </span>
+                  <p className="text-2xl font-bold text-slate-900 print:text-black font-mono">
+                    {seminarSchedules.length}
+                  </p>
+                  <span className="text-[11px] text-slate-500 print:text-slate-600 font-medium">Mahasiswa</span>
+                </div>
 
-              <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 print:bg-slate-50 print:border-slate-300">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700 print:text-slate-800 block mb-1">
-                  Ketua Penguji (P1)
-                </span>
-                <p className="text-2xl font-bold text-indigo-700 print:text-black font-mono">
-                  {countP1}
-                </p>
-                <span className="text-xs text-indigo-600 print:text-slate-600 font-medium">Dosen Reviewer</span>
-              </div>
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 print:text-slate-800 block mb-1">
+                    Dosen Reviewer
+                  </span>
+                  <p className="text-2xl font-bold text-emerald-700 print:text-black font-mono">
+                    {countSemReviewer}
+                  </p>
+                  <span className="text-[11px] text-emerald-700 print:text-slate-600 font-medium">Penilai Seminar</span>
+                </div>
 
-              <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100 print:bg-slate-50 print:border-slate-300">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 print:text-slate-800 block mb-1">
-                  Penguji 2 (P2)
-                </span>
-                <p className="text-2xl font-bold text-sky-700 print:text-black font-mono">
-                  {countP2}
-                </p>
-                <span className="text-xs text-sky-600 print:text-slate-600 font-medium">Dosen Pembimbing</span>
-              </div>
+                <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 print:text-slate-800 block mb-1">
+                    Dosen Pembimbing
+                  </span>
+                  <p className="text-2xl font-bold text-sky-700 print:text-black font-mono">
+                    {countSemPembimbing}
+                  </p>
+                  <span className="text-[11px] text-sky-600 print:text-slate-600 font-medium">Pembimbing Utama</span>
+                </div>
 
-              <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-100 print:bg-slate-50 print:border-slate-300">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 block mb-1">
-                  Penguji 3 (P3)
-                </span>
-                <p className="text-2xl font-bold text-teal-700 print:text-black font-mono">
-                  {countP3}
-                </p>
-                <span className="text-xs text-teal-600 print:text-slate-600 font-medium">Alokasi Proporsional</span>
+                <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 block mb-1">
+                    Seminar Selesai
+                  </span>
+                  <p className="text-2xl font-bold text-teal-700 print:text-black font-mono">
+                    {countSemCompleted}
+                  </p>
+                  <span className="text-[11px] text-teal-600 print:text-slate-600 font-medium">
+                    {seminarSchedules.length - countSemCompleted} Terjadwal
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : activityFilter === 'sidang' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 print:grid-cols-4 print:gap-2 print:mt-3 print:break-inside-avoid">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-slate-600 block mb-1">
+                    Total Sidang
+                  </span>
+                  <p className="text-2xl font-bold text-slate-900 print:text-black font-mono">
+                    {sidangSchedules.length}
+                  </p>
+                  <span className="text-[11px] text-slate-500 print:text-slate-600 font-medium">Mahasiswa</span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700 print:text-slate-800 block mb-1">
+                    Ketua Penguji (P1)
+                  </span>
+                  <p className="text-2xl font-bold text-indigo-700 print:text-black font-mono">
+                    {countP1}
+                  </p>
+                  <span className="text-[11px] text-indigo-600 print:text-slate-600 font-medium">Dosen Reviewer</span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 print:text-slate-800 block mb-1">
+                    Penguji 2 (P2)
+                  </span>
+                  <p className="text-2xl font-bold text-sky-700 print:text-black font-mono">
+                    {countP2}
+                  </p>
+                  <span className="text-[11px] text-sky-600 print:text-slate-600 font-medium">Dosen Pembimbing</span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 block mb-1">
+                    Penguji 3 (P3)
+                  </span>
+                  <p className="text-2xl font-bold text-teal-700 print:text-black font-mono">
+                    {countP3}
+                  </p>
+                  <span className="text-[11px] text-teal-600 print:text-slate-600 font-medium">Komprehensif</span>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 print:grid-cols-5 print:gap-2 print:mt-3 print:break-inside-avoid">
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 print:text-slate-600 block mb-1">
+                    Total Penugasan
+                  </span>
+                  <p className="text-2xl font-bold text-slate-900 print:text-black font-mono">
+                    {total}
+                  </p>
+                  <span className="text-[11px] text-slate-500 print:text-slate-600 font-medium">
+                    {seminarSchedules.length} Sem • {sidangSchedules.length} Sidang
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 print:text-slate-800 block mb-1">
+                    Seminar Skripsi
+                  </span>
+                  <p className="text-2xl font-bold text-emerald-700 print:text-black font-mono">
+                    {seminarSchedules.length}
+                  </p>
+                  <span className="text-[11px] text-emerald-700 print:text-slate-600 font-medium">
+                    {countSemReviewer} Rev • {countSemPembimbing} Pemb
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700 print:text-slate-800 block mb-1">
+                    Sidang: Ketua (P1)
+                  </span>
+                  <p className="text-2xl font-bold text-indigo-700 print:text-black font-mono">
+                    {countP1}
+                  </p>
+                  <span className="text-[11px] text-indigo-600 print:text-slate-600 font-medium">Reviewer Sidang</span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-sky-50/70 border border-sky-100 print:bg-slate-50 print:border-slate-300">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-700 print:text-slate-800 block mb-1">
+                    Sidang: Pemb (P2)
+                  </span>
+                  <p className="text-2xl font-bold text-sky-700 print:text-black font-mono">
+                    {countP2}
+                  </p>
+                  <span className="text-[11px] text-sky-600 print:text-slate-600 font-medium">Dosen Pembimbing</span>
+                </div>
+
+                <div className="p-3.5 rounded-xl bg-teal-50/70 border border-teal-100 print:bg-slate-50 print:border-slate-300 col-span-2 sm:col-span-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-teal-700 block mb-1">
+                    Sidang: P3
+                  </span>
+                  <p className="text-2xl font-bold text-teal-700 print:text-black font-mono">
+                    {countP3}
+                  </p>
+                  <span className="text-[11px] text-teal-600 print:text-slate-600 font-medium">Komprehensif</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* ── 2. Examined Students Table Section ── */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden print:border print:border-slate-300 print:shadow-none print:rounded-none print:overflow-visible">
             
-            {/* Search & Role Filter Tabs Bar (Screen Only) */}
+            {/* Search, Activity & Role Filter Tabs Bar (Screen Only) */}
             <div className="p-4 border-b border-slate-100 bg-slate-50/60 space-y-3 print:hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {/* Activity Filter Tabs */}
+                <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-xl text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setActivityFilter('all')}
+                    className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                      activityFilter === 'all'
+                        ? 'bg-white text-slate-900 shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Semua ({total})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivityFilter('seminar')}
+                    className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${
+                      activityFilter === 'seminar'
+                        ? 'bg-emerald-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <BookOpen className="w-3 h-3" />
+                    <span>Seminar ({seminarSchedules.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivityFilter('sidang')}
+                    className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${
+                      activityFilter === 'sidang'
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <GraduationCap className="w-3 h-3" />
+                    <span>Sidang ({sidangSchedules.length})</span>
+                  </button>
+                </div>
+
                 {/* Role Filter Tabs */}
                 <div className="flex items-center gap-1.5 p-1 bg-slate-200/60 rounded-xl overflow-x-auto text-xs">
                   <button
                     type="button"
                     onClick={() => setRoleFilter('all')}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                       roleFilter === 'all'
                         ? 'bg-white text-slate-900 shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Semua Peran ({total})
+                    Semua Peran
                   </button>
                   <button
                     type="button"
                     onClick={() => setRoleFilter('p1')}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                       roleFilter === 'p1'
                         ? 'bg-indigo-600 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    P1 ({countP1})
+                    P1 / Reviewer
                   </button>
                   <button
                     type="button"
                     onClick={() => setRoleFilter('p2')}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                       roleFilter === 'p2'
                         ? 'bg-sky-600 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    P2 ({countP2})
+                    P2 / Pembimbing
                   </button>
                   <button
                     type="button"
                     onClick={() => setRoleFilter('p3')}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-all ${
                       roleFilter === 'p3'
                         ? 'bg-teal-600 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    P3 ({countP3})
+                    P3
                   </button>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                {/* Student Search Box */}
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    placeholder="Cari nama mahasiswa, NIM, atau judul skripsi..."
+                    value={studentSearch}
+                    onChange={(e) => setStudentSearch(e.target.value)}
+                    className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                  />
                 </div>
 
                 {/* Status Filter Dropdown */}
@@ -330,25 +511,13 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value as any)}
-                    className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 focus:outline-hidden"
+                    className="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-hidden"
                   >
                     <option value="all">Semua Status</option>
                     <option value="scheduled">Terjadwal</option>
-                    <option value="completed">Sidang Selesai</option>
+                    <option value="completed">Selesai</option>
                   </select>
                 </div>
-              </div>
-
-              {/* Student Search Box */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  placeholder="Cari nama mahasiswa, NIM, atau judul skripsi..."
-                  value={studentSearch}
-                  onChange={(e) => setStudentSearch(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-                />
               </div>
             </div>
 
@@ -382,7 +551,7 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
                     <th className="p-3 min-w-[200px] print:border print:border-slate-300 print:p-2">Mahasiswa &amp; NIM</th>
                     <th className="p-3 min-w-[240px] print:border print:border-slate-300 print:p-2">Judul Skripsi</th>
                     <th className="p-3 min-w-[140px] text-center print:border print:border-slate-300 print:p-2">Peran Dosen</th>
-                    <th className="p-3 min-w-[170px] print:border print:border-slate-300 print:p-2">Jadwal Sidang</th>
+                    <th className="p-3 min-w-[170px] print:border print:border-slate-300 print:p-2">Jadwal Pelaksanaan</th>
                     <th className="p-3 text-center w-28 print:border print:border-slate-300 print:p-2">Status</th>
                   </tr>
                 </thead>
@@ -390,9 +559,13 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
                   {filteredStudents.length > 0 ? (
                     filteredStudents.map((item, idx) => {
                       const lecId = lecturer.id;
+                      const isSem = item.activityType === 'seminar';
                       const isP1 = item.examiner1Id === lecId;
                       const isP2 = item.examiner2Id === lecId;
-                      const isP3 = item.examiner3Id === lecId;
+                      const isP3 = !isSem && item.examiner3Id === lecId;
+                      const isDone = isSem
+                        ? item.status === 'completed' || item.seminarResult === 'lulus'
+                        : item.status === 'completed';
 
                       const roomName = roomMap.get(item.roomId || '') || 'Ruangan';
                       const slotLabel = timeSlotMap.get(item.timeSlotId || '') || 'Waktu';
@@ -416,35 +589,63 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
                             </div>
                           </td>
 
-                          {/* Thesis Title */}
+                          {/* Thesis Title & Activity Badge */}
                           <td className="p-3 print:border print:border-slate-300 print:p-2">
                             <p className="line-clamp-2 print:line-clamp-none text-slate-700 print:text-black font-medium leading-relaxed italic">
                               &ldquo;{item.thesisTitle}&rdquo;
                             </p>
-                            <span className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 print:border-slate-300 print:text-black">
-                              {item.thesisType || 'Skripsi'}
-                            </span>
+                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                              <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                isSem
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              } print:border-slate-300 print:text-black`}>
+                                {isSem ? 'Seminar Skripsi' : 'Sidang Skripsi'}
+                              </span>
+                              <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 print:border-slate-300 print:text-black">
+                                {item.thesisType || 'Skripsi'}
+                              </span>
+                            </div>
                           </td>
 
                           {/* Role of this Lecturer */}
                           <td className="p-3 text-center print:border print:border-slate-300 print:p-2">
-                            {isP1 && (
-                              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 print:hidden" />
-                                Ketua Penguji (P1)
-                              </span>
-                            )}
-                            {isP2 && (
-                              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-sky-600 print:hidden" />
-                                Penguji 2 / Pembimbing
-                              </span>
-                            )}
-                            {isP3 && (
-                              <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
-                                <span className="w-1.5 h-1.5 rounded-full bg-teal-600 print:hidden" />
-                                Penguji 3 (Anggota)
-                              </span>
+                            {isSem ? (
+                              <>
+                                {isP1 && (
+                                  <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 print:hidden" />
+                                    Dosen Reviewer (Seminar)
+                                  </span>
+                                )}
+                                {isP2 && (
+                                  <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-sky-600 print:hidden" />
+                                    Dosen Pembimbing (Seminar)
+                                  </span>
+                                )}
+                              </>
+                            ) : (
+                              <>
+                                {isP1 && (
+                                  <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 print:hidden" />
+                                    Ketua Penguji (P1)
+                                  </span>
+                                )}
+                                {isP2 && (
+                                  <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-sky-600 print:hidden" />
+                                    Penguji 2 / Pembimbing
+                                  </span>
+                                )}
+                                {isP3 && (
+                                  <span className="inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 shadow-2xs print:bg-slate-100 print:text-black print:border-slate-400">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-teal-600 print:hidden" />
+                                    Penguji 3 (Anggota)
+                                  </span>
+                                )}
+                              </>
                             )}
                           </td>
 
@@ -466,10 +667,10 @@ export const LecturerExamDetailModal: React.FC<LecturerExamDetailModalProps> = (
 
                           {/* Status */}
                           <td className="p-3 text-center print:border print:border-slate-300 print:p-2">
-                            {item.status === 'completed' ? (
+                            {isDone ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full whitespace-nowrap shadow-2xs print:bg-slate-100 print:text-black print:border-slate-300">
                                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 print:hidden" />
-                                <span>Sidang Selesai</span>
+                                <span>{isSem ? 'Seminar Selesai' : 'Sidang Selesai'}</span>
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2.5 py-1 rounded-full whitespace-nowrap shadow-2xs print:bg-slate-100 print:text-black print:border-slate-300">

@@ -793,9 +793,9 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
               <strong className="text-slate-900">{currentLecturer.name}</strong>
             </div>
             <div>
-              <span className="text-slate-500">NIDN / Kode:</span>{' '}
+              <span className="text-slate-500">NIP / Kode:</span>{' '}
               <strong className="font-mono text-slate-900">
-                {currentLecturer.nidn} ({currentLecturer.code})
+                {currentLecturer.nip || '-'} ({currentLecturer.code})
               </strong>
             </div>
             <div>
@@ -823,7 +823,7 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                   <th className="p-2 border-r border-slate-300 w-24">Ruangan</th>
                   <th className="p-2 border-r border-slate-300 w-28">Peran Anda</th>
                   <th className="p-2 border-r border-slate-300 w-40">Mahasiswa</th>
-                  <th className="p-2 border-r border-slate-300">Judul Proposal / Seminar</th>
+                  <th className="p-2 border-r border-slate-300">Judul Skripsi</th>
                   <th className="p-2 border-r border-slate-300 w-44">Tim Dosen</th>
                   <th className="p-2 text-center w-24">Status</th>
                 </tr>
@@ -890,7 +890,7 @@ export const DosenView: React.FC<DosenViewProps> = ({ viewMode = 'personal' }) =
                   <th className="p-2 border-r border-slate-300 w-28">Peran Anda</th>
                   <th className="p-2 border-r border-slate-300 w-40">Mahasiswa</th>
                   <th className="p-2 border-r border-slate-300">Judul Skripsi</th>
-                  <th className="p-2 border-r border-slate-300 w-48">Majelis Penguji (P1–P3)</th>
+                  <th className="p-2 border-r border-slate-300 w-48">Tim Dosen</th>
                   <th className="p-2 text-center w-24">Status</th>
                 </tr>
               </thead>

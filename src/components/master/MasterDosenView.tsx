@@ -105,10 +105,10 @@ export const MasterDosenView: React.FC = () => {
             </span>
           </div>
           <h2 className="text-xl font-bold text-slate-900 mt-1.5">
-            Data Master Dosen Penguji Sidang
+            Data Master Dosen
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Daftar lengkap dosen pembimbing dan reviewer beserta statistik beban menguji sidang skripsi
+            Daftar lengkap dosen beserta bidang keahlian dan statistik beban penugasan Seminar &amp; Sidang Skripsi
           </p>
         </div>
 

@@ -261,7 +261,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <button
                       onClick={() => handleNavClick('master-dosen')}
                       className={subNavBtn(currentNav === 'master-dosen')}
-                      title="Data Master Dosen Penguji"
+                      title="Data Master Dosen"
                     >
                       <Users className="w-4 h-4 text-indigo-500 shrink-0" />
                       {!isCollapsed && <span className="flex-1 text-left truncate">Data Dosen</span>}
