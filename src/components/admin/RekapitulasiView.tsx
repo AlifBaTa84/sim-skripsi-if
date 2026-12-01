@@ -26,6 +26,7 @@ import { SidangGradingModal } from '../dosen/SidangGradingModal';
 import { Pagination, usePagination, DEFAULT_PAGE_SIZE } from '../shared/Pagination';
 import { OfficialReportDocument } from './OfficialReportDocument';
 import { OfficialReportPreviewModal } from './OfficialReportPreviewModal';
+import { ActivityAnalyticsCharts } from './ActivityAnalyticsCharts';
 
 export const RekapitulasiView: React.FC = () => {
   const {
@@ -149,13 +150,23 @@ export const RekapitulasiView: React.FC = () => {
     return Array.from(new Set(academicPeriods.map((p) => p.academicYear))).sort().reverse();
   }, [academicPeriods]);
 
-  // Comparison Statistics across all periods for active activity (1 item = 1 periode)
+  // Comparison & Trend Statistics across periods (mengikuti filter Tahun, Semester, Status, Tanggal)
   const periodComparisonStats = useMemo(() => {
-    return academicPeriods.map((p) => {
+    const filteredPeriods = academicPeriods.filter((p) => {
+      if (selectedYearFilter !== 'all' && p.academicYear !== selectedYearFilter) return false;
+      if (selectedSemesterFilter !== 'all' && p.semester !== selectedSemesterFilter) return false;
+      return true;
+    });
+
+    return filteredPeriods.map((p) => {
       const items = activeSchedules.filter((s) => {
         const targetPeriodId = s.academicPeriodId || activePeriod?.id || '';
-        return targetPeriodId === p.id;
+        if (targetPeriodId !== p.id) return false;
+        if (filterDate !== 'all' && s.date !== filterDate) return false;
+        if (selectedStatusFilter !== 'all' && classifyStatus(s) !== selectedStatusFilter) return false;
+        return true;
       });
+
       let completed = 0;
       let scheduled = 0;
       let unassigned = 0;
@@ -166,15 +177,33 @@ export const RekapitulasiView: React.FC = () => {
         else unassigned++;
       }
 
+      const isHighlighted =
+        selectedPeriodFilter === 'active'
+          ? Boolean(activePeriod && p.id === activePeriod.id)
+          : selectedPeriodFilter !== 'all'
+          ? p.id === selectedPeriodFilter
+          : Boolean(p.isActive);
+
       return {
         period: p,
         total: items.length,
         scheduled,
         completed,
         unassigned,
+        isHighlighted,
       };
     });
-  }, [academicPeriods, activeSchedules, activeTab, activePeriod]);
+  }, [
+    academicPeriods,
+    activeSchedules,
+    activeTab,
+    activePeriod,
+    selectedPeriodFilter,
+    selectedYearFilter,
+    selectedSemesterFilter,
+    selectedStatusFilter,
+    filterDate,
+  ]);
 
   // Data sesuai cakupan filter Periode, Tahun, Semester, dan Tanggal (sebelum filter Status)
   const scopedSchedules = useMemo(() => {
@@ -218,6 +247,25 @@ export const RekapitulasiView: React.FC = () => {
     if (selectedStatusFilter === 'all') return scopedSchedules;
     return scopedSchedules.filter((item) => classifyStatus(item) === selectedStatusFilter);
   }, [scopedSchedules, selectedStatusFilter, activeTab]);
+
+  // Distribusi status aktual sesuai seluruh filter aktif (untuk Donut Chart)
+  const filteredStatusCounts = useMemo(() => {
+    let completed = 0;
+    let scheduled = 0;
+    let unassigned = 0;
+    for (const s of filteredReportList) {
+      const st = classifyStatus(s);
+      if (st === 'completed') completed++;
+      else if (st === 'scheduled') scheduled++;
+      else unassigned++;
+    }
+    return {
+      total: filteredReportList.length,
+      completed,
+      scheduled,
+      unassigned,
+    };
+  }, [filteredReportList, activeTab]);
 
   // KPI aktual dari cakupan filter aktif (Total = Selesai + Terjadwal + Antrean)
   const kpiStats = useMemo(() => {
@@ -738,22 +786,30 @@ export const RekapitulasiView: React.FC = () => {
               onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'unassigned' ? 'all' : 'unassigned')}
               className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
                 selectedStatusFilter === 'unassigned'
-                  ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-200'
-                  : 'bg-white border-slate-200/80 hover:bg-amber-50/60 hover:border-amber-200'
+                  ? 'bg-orange-50 border-orange-300 ring-2 ring-orange-200'
+                  : 'bg-white border-slate-200/80 hover:bg-orange-50/60 hover:border-orange-200'
               }`}
             >
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-xs font-semibold text-amber-700">Antrean</p>
-                <p className="text-xl font-bold text-amber-800">{kpiStats.unassigned}</p>
+                <p className="text-xs font-semibold text-orange-700">Antrean</p>
+                <p className="text-xl font-bold text-orange-800">{kpiStats.unassigned}</p>
               </div>
             </button>
           </div>
         </div>
 
-        {/* Grafik & Perbandingan Antarperiode */}
+        {/* Visualisasi Analitik (Tren Periode, Distribusi Status, Perbandingan Antarperiode) */}
+        <ActivityAnalyticsCharts
+          activeTab={activeTab}
+          periodStats={periodComparisonStats}
+          statusCounts={filteredStatusCounts}
+          scopeLabel={scopeLabel}
+        />
+
+        {/* Tabel Ringkasan Perbandingan Antarperiode (Collapsible) */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div
             onClick={() => setShowComparison(!showComparison)}
@@ -763,8 +819,8 @@ export const RekapitulasiView: React.FC = () => {
               <BarChart3 className="w-4 h-4 text-indigo-600" />
               <h3 className="text-sm font-bold text-slate-900">
                 {activeTab === 'seminar'
-                  ? 'Grafik & Perbandingan Peserta Seminar Antarperiode'
-                  : 'Grafik & Perbandingan Peserta Sidang Antarperiode'}
+                  ? 'Rincian Tabel Perbandingan Seminar Antarperiode'
+                  : 'Rincian Tabel Perbandingan Sidang Antarperiode'}
               </h3>
               <span className="text-xs text-slate-500">({periodComparisonStats.length} periode tercatat)</span>
             </div>
@@ -775,78 +831,8 @@ export const RekapitulasiView: React.FC = () => {
           </div>
 
           {showComparison && (
-            <div className="p-4 border-t border-slate-200 space-y-5">
-              {/* Visual Stacked Bar Chart */}
-              {periodComparisonStats.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                      Distribusi Status per Periode
-                    </span>
-                    <div className="flex items-center gap-3 text-[11px] font-medium text-slate-600">
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
-                        {activeTab === 'seminar' ? 'Lulus / Selesai' : 'Selesai'}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-xs bg-blue-500" />
-                        Terjadwal
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-xs bg-amber-400" />
-                        Antrean
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    {(() => {
-                      const maxTotal = Math.max(1, ...periodComparisonStats.map((s) => s.total));
-                      return periodComparisonStats.map(({ period, total, completed, scheduled, unassigned }) => {
-                        const completedPct = (completed / maxTotal) * 100;
-                        const scheduledPct = (scheduled / maxTotal) * 100;
-                        const unassignedPct = (unassigned / maxTotal) * 100;
-                        return (
-                          <div key={`chart-${period.id}`} className="flex items-center gap-3 text-xs">
-                            <div className="w-36 sm:w-44 shrink-0 font-semibold text-slate-700 truncate">
-                              TA {period.academicYear} {period.semester}
-                            </div>
-                            <div className="flex-1 h-5 bg-slate-100 rounded-lg overflow-hidden flex">
-                              {completed > 0 && (
-                                <div
-                                  style={{ width: `${completedPct}%` }}
-                                  className="bg-emerald-500 h-full transition-all"
-                                  title={`Selesai: ${completed}`}
-                                />
-                              )}
-                              {scheduled > 0 && (
-                                <div
-                                  style={{ width: `${scheduledPct}%` }}
-                                  className="bg-blue-500 h-full transition-all"
-                                  title={`Terjadwal: ${scheduled}`}
-                                />
-                              )}
-                              {unassigned > 0 && (
-                                <div
-                                  style={{ width: `${unassignedPct}%` }}
-                                  className="bg-amber-400 h-full transition-all"
-                                  title={`Antrean: ${unassigned}`}
-                                />
-                              )}
-                            </div>
-                            <div className="w-16 text-right font-mono font-bold text-slate-800 shrink-0">
-                              {total} mhs
-                            </div>
-                          </div>
-                        );
-                      });
-                    })()}
-                  </div>
-                </div>
-              )}
-
-              {/* Ringkasan Tabel Antarperiode */}
-              <div className="overflow-x-auto border-t border-slate-100 pt-4">
+            <div className="p-4 border-t border-slate-200">
+              <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead>
                     <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase tracking-wider text-[11px]">
@@ -855,11 +841,9 @@ export const RekapitulasiView: React.FC = () => {
                       <th className="p-2.5 text-center">Status Periode</th>
                       <th className="p-2.5 text-center">Periode Aktif</th>
                       <th className="p-2.5 text-center font-bold text-slate-900">Total Pengajuan</th>
-                      <th className="p-2.5 text-center text-emerald-700">
-                        {activeTab === 'seminar' ? 'Lulus / Selesai' : 'Sidang Selesai'}
-                      </th>
+                      <th className="p-2.5 text-center text-emerald-700">Selesai</th>
                       <th className="p-2.5 text-center text-blue-700">Terjadwal</th>
-                      <th className="p-2.5 text-center text-amber-700">Antrean</th>
+                      <th className="p-2.5 text-center text-orange-700">Antrean</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -895,7 +879,7 @@ export const RekapitulasiView: React.FC = () => {
                         <td className="p-2.5 text-center font-bold text-slate-900">{total}</td>
                         <td className="p-2.5 text-center text-emerald-700 font-semibold">{completed}</td>
                         <td className="p-2.5 text-center text-blue-700 font-semibold">{scheduled}</td>
-                        <td className="p-2.5 text-center text-amber-700 font-semibold">{unassigned}</td>
+                        <td className="p-2.5 text-center text-orange-700 font-semibold">{unassigned}</td>
                       </tr>
                     ))}
                   </tbody>
