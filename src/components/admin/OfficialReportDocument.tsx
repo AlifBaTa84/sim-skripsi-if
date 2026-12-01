@@ -131,9 +131,9 @@ export const OfficialReportDocument: React.FC<OfficialReportDocumentProps> = ({
                           {idx + 1}
                         </td>
                         <td className="p-2.5 border-r border-slate-200 align-top text-xs">
-                          <div className="font-bold text-slate-900">{p ? p.academicYear : '2025/2026'}</div>
+                          <div className="font-bold text-slate-900">{p?.academicYear || activePeriod?.academicYear || '-'}</div>
                           <div className="text-[11px] text-emerald-700 print:text-black font-semibold">
-                            {p ? p.semester : 'Genap'}
+                            {p?.semester || activePeriod?.semester || '-'}
                           </div>
                         </td>
                         <td className="p-2.5 border-r border-slate-200 align-top space-y-1 text-xs">
@@ -223,9 +223,9 @@ export const OfficialReportDocument: React.FC<OfficialReportDocumentProps> = ({
                           {idx + 1}
                         </td>
                         <td className="p-2.5 border-r border-slate-200 align-top text-xs">
-                          <div className="font-bold text-slate-900">{p ? p.academicYear : '2025/2026'}</div>
+                          <div className="font-bold text-slate-900">{p?.academicYear || activePeriod?.academicYear || '-'}</div>
                           <div className="text-[11px] text-indigo-700 print:text-black font-semibold">
-                            {p ? p.semester : 'Genap'}
+                            {p?.semester || activePeriod?.semester || '-'}
                           </div>
                         </td>
                         <td className="p-2.5 border-r border-slate-200 align-top space-y-1 text-xs">

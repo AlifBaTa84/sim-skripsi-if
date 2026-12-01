@@ -18,7 +18,6 @@ import {
   BookOpen,
   GraduationCap,
   Eye,
-  TrendingUp,
 } from 'lucide-react';
 import { formatIndonesianDate, exportToCSV } from '../../utils/formatters';
 import { CalendarDatePicker } from '../shared/CalendarDatePicker';
@@ -123,33 +122,49 @@ export const RekapitulasiView: React.FC = () => {
     [schedules]
   );
 
-  const activeSchedules = activeTab === 'seminar' ? seminarSchedules : sidangSchedules;
+  const activeSchedules = useMemo(() => {
+    const raw = activeTab === 'seminar' ? seminarSchedules : sidangSchedules;
+    // Hindari penghitungan ganda jika terdapat duplikasi id
+    const uniqueMap = new Map<string, ScheduleItem>();
+    for (const item of raw) {
+      if (!uniqueMap.has(item.id)) uniqueMap.set(item.id, item);
+    }
+    return Array.from(uniqueMap.values());
+  }, [activeTab, seminarSchedules, sidangSchedules]);
 
-  const isItemDone = (s: ScheduleItem) =>
-    activeTab === 'seminar'
-      ? s.status === 'completed' || s.seminarResult === 'lulus'
-      : s.status === 'completed';
+  // Definisi status tunggal (mutually exclusive) mengikuti business logic aplikasi
+  const classifyStatus = (s: ScheduleItem): 'completed' | 'scheduled' | 'unassigned' => {
+    if (activeTab === 'seminar') {
+      if (s.status === 'completed' || s.seminarResult === 'lulus') return 'completed';
+      if (s.status === 'scheduled') return 'scheduled';
+      return 'unassigned';
+    }
+    if (s.status === 'completed') return 'completed';
+    if (s.status === 'scheduled') return 'scheduled';
+    return 'unassigned';
+  };
 
   // Unique academic years from periods
   const academicYears = useMemo(() => {
     return Array.from(new Set(academicPeriods.map((p) => p.academicYear))).sort().reverse();
   }, [academicPeriods]);
 
-  // Comparison Statistics across all periods for active activity
+  // Comparison Statistics across all periods for active activity (1 item = 1 periode)
   const periodComparisonStats = useMemo(() => {
     return academicPeriods.map((p) => {
-      const items = activeSchedules.filter(
-        (s) => s.academicPeriodId === p.id || (!s.academicPeriodId && p.isActive)
-      );
-      const completed = items.filter((s) =>
-        activeTab === 'seminar'
-          ? s.status === 'completed' || s.seminarResult === 'lulus'
-          : s.status === 'completed'
-      ).length;
-      const scheduled = items.filter(
-        (s) => s.status === 'scheduled' && !(activeTab === 'seminar' && s.seminarResult === 'lulus')
-      ).length;
-      const unassigned = items.filter((s) => s.status === 'unassigned').length;
+      const items = activeSchedules.filter((s) => {
+        const targetPeriodId = s.academicPeriodId || activePeriod?.id || '';
+        return targetPeriodId === p.id;
+      });
+      let completed = 0;
+      let scheduled = 0;
+      let unassigned = 0;
+      for (const s of items) {
+        const st = classifyStatus(s);
+        if (st === 'completed') completed++;
+        else if (st === 'scheduled') scheduled++;
+        else unassigned++;
+      }
 
       return {
         period: p,
@@ -159,14 +174,14 @@ export const RekapitulasiView: React.FC = () => {
         unassigned,
       };
     });
-  }, [academicPeriods, activeSchedules, activeTab]);
+  }, [academicPeriods, activeSchedules, activeTab, activePeriod]);
 
-  // Filtered schedules for report
-  const filteredReportList = useMemo(() => {
+  // Data sesuai cakupan filter Periode, Tahun, Semester, dan Tanggal (sebelum filter Status)
+  const scopedSchedules = useMemo(() => {
     return activeSchedules.filter((item) => {
       if (selectedPeriodFilter === 'active') {
         const itemPeriodId = item.academicPeriodId || activePeriod?.id || '';
-        if (activePeriod && itemPeriodId !== activePeriod.id) return false;
+        if (!activePeriod || itemPeriodId !== activePeriod.id) return false;
       } else if (selectedPeriodFilter !== 'all') {
         const itemPeriodId = item.academicPeriodId || activePeriod?.id || '';
         if (itemPeriodId !== selectedPeriodFilter) return false;
@@ -174,22 +189,12 @@ export const RekapitulasiView: React.FC = () => {
 
       if (selectedYearFilter !== 'all') {
         const p = item.academicPeriodId ? periodMap.get(item.academicPeriodId) : activePeriod;
-        if (p && p.academicYear !== selectedYearFilter) return false;
+        if (!p || p.academicYear !== selectedYearFilter) return false;
       }
 
       if (selectedSemesterFilter !== 'all') {
         const p = item.academicPeriodId ? periodMap.get(item.academicPeriodId) : activePeriod;
-        if (p && p.semester !== selectedSemesterFilter) return false;
-      }
-
-      if (selectedStatusFilter !== 'all') {
-        const done =
-          activeTab === 'seminar'
-            ? item.status === 'completed' || item.seminarResult === 'lulus'
-            : item.status === 'completed';
-        if (selectedStatusFilter === 'completed' && !done) return false;
-        if (selectedStatusFilter === 'scheduled' && (item.status !== 'scheduled' || done)) return false;
-        if (selectedStatusFilter === 'unassigned' && item.status !== 'unassigned') return false;
+        if (!p || p.semester !== selectedSemesterFilter) return false;
       }
 
       if (filterDate !== 'all' && item.date !== filterDate) {
@@ -200,15 +205,57 @@ export const RekapitulasiView: React.FC = () => {
     });
   }, [
     activeSchedules,
-    activeTab,
     selectedPeriodFilter,
     selectedYearFilter,
     selectedSemesterFilter,
-    selectedStatusFilter,
     filterDate,
     activePeriod,
     periodMap,
   ]);
+
+  // Filtered schedules for table & report (konsisten dengan KPI + filter Status)
+  const filteredReportList = useMemo(() => {
+    if (selectedStatusFilter === 'all') return scopedSchedules;
+    return scopedSchedules.filter((item) => classifyStatus(item) === selectedStatusFilter);
+  }, [scopedSchedules, selectedStatusFilter, activeTab]);
+
+  // KPI aktual dari cakupan filter aktif (Total = Selesai + Terjadwal + Antrean)
+  const kpiStats = useMemo(() => {
+    let completed = 0;
+    let scheduled = 0;
+    let unassigned = 0;
+    for (const s of scopedSchedules) {
+      const st = classifyStatus(s);
+      if (st === 'completed') completed++;
+      else if (st === 'scheduled') scheduled++;
+      else unassigned++;
+    }
+    const total = scopedSchedules.length;
+    const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0;
+    return { total, completed, scheduled, unassigned, completionRate };
+  }, [scopedSchedules, activeTab]);
+
+  // Perbandingan ringkas Periode Aktif vs Seluruh Periode Akademik (selalu dari DB aktual)
+  const scopeComparisonSummary = useMemo(() => {
+    const allTotal = activeSchedules.length;
+    const activeTotal = activePeriod
+      ? activeSchedules.filter((s) => (s.academicPeriodId || activePeriod.id) === activePeriod.id).length
+      : 0;
+    return { allTotal, activeTotal };
+  }, [activeSchedules, activePeriod]);
+
+  const scopeLabel = useMemo(() => {
+    if (selectedPeriodFilter === 'active') {
+      return activePeriod
+        ? `Periode Aktif (${activePeriod.academicYear} ${activePeriod.semester})`
+        : 'Periode Aktif';
+    }
+    if (selectedPeriodFilter === 'all') {
+      return 'Seluruh Periode Akademik';
+    }
+    const p = periodMap.get(selectedPeriodFilter);
+    return p ? `TA ${p.academicYear} ${p.semester}` : 'Periode Terpilih';
+  }, [selectedPeriodFilter, activePeriod, periodMap]);
 
   const {
     currentPage,
@@ -269,8 +316,8 @@ export const RekapitulasiView: React.FC = () => {
 
         return [
           index + 1,
-          p ? p.academicYear : '2025/2026',
-          p ? p.semester : 'Genap',
+          p?.academicYear || activePeriod?.academicYear || '-',
+          p?.semester || activePeriod?.semester || '-',
           item.date ? formatIndonesianDate(item.date) : '-',
           timeSlotMap.get(item.timeSlotId || '') || '-',
           roomMap.get(item.roomId || '') || '-',
@@ -324,8 +371,8 @@ export const RekapitulasiView: React.FC = () => {
 
       return [
         index + 1,
-        p ? p.academicYear : '2025/2026',
-        p ? p.semester : 'Genap',
+        p?.academicYear || activePeriod?.academicYear || '-',
+        p?.semester || activePeriod?.semester || '-',
         item.date ? formatIndonesianDate(item.date) : '-',
         timeSlotMap.get(item.timeSlotId || '') || '-',
         roomMap.get(item.roomId || '') || '-',
@@ -379,12 +426,6 @@ export const RekapitulasiView: React.FC = () => {
     XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
     XLSX.writeFile(workbook, `${filename}.xlsx`);
   };
-
-  const completedCount = activeSchedules.filter((s) => isItemDone(s)).length;
-  const scheduledCount = activeSchedules.filter((s) => s.status === 'scheduled' && !isItemDone(s)).length;
-  const unassignedCount = activeSchedules.filter((s) => s.status === 'unassigned').length;
-  const completionRate =
-    activeSchedules.length > 0 ? Math.round((completedCount / activeSchedules.length) * 100) : 0;
 
   const reportDocProps = {
     activeTab,
@@ -605,82 +646,110 @@ export const RekapitulasiView: React.FC = () => {
           </div>
         </div>
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-              <FileText className="w-5 h-5" />
+        {/* KPI Cards (4 KPI Utama sesuai Aktivitas + Cakupan Periode) */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+            <div className="flex items-center gap-2 text-slate-600">
+              <span className="font-bold text-slate-800">
+                KPI {activeTab === 'seminar' ? 'Seminar Skripsi' : 'Sidang Skripsi'}
+              </span>
+              <span className="text-slate-300">•</span>
+              <span>
+                Cakupan: <strong className="text-indigo-700">{scopeLabel}</strong>
+              </span>
+              {selectedStatusFilter !== 'all' && (
+                <span className="text-[11px] text-slate-500">
+                  (Menampilkan {filteredReportList.length} data di tabel)
+                </span>
+              )}
             </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500">Total Ditampilkan</p>
-              <p className="text-xl font-bold text-slate-900">{filteredReportList.length}</p>
+            <div className="flex items-center gap-2 text-[11px] text-slate-500">
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 font-medium">
+                Periode Aktif: <strong className="text-slate-800">{scopeComparisonSummary.activeTotal}</strong>
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 font-medium">
+                Seluruh Periode: <strong className="text-slate-800">{scopeComparisonSummary.allTotal}</strong>
+              </span>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'completed' ? 'all' : 'completed')}
-            className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
-              selectedStatusFilter === 'completed'
-                ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-200'
-                : 'bg-white border-slate-200/80 hover:bg-emerald-50/60 hover:border-emerald-200'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-emerald-700">
-                {activeTab === 'seminar' ? 'Lulus / Selesai' : 'Selesai Sidang'}
-              </p>
-              <p className="text-xl font-bold text-emerald-800">{completedCount}</p>
-            </div>
-          </button>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button
+              type="button"
+              onClick={() => setSelectedStatusFilter('all')}
+              className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
+                selectedStatusFilter === 'all'
+                  ? 'bg-indigo-50/70 border-indigo-300 ring-2 ring-indigo-200'
+                  : 'bg-white border-slate-200/80 hover:bg-indigo-50/40 hover:border-indigo-200'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                <FileText className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-600">
+                  {activeTab === 'seminar' ? 'Total Seminar' : 'Total Sidang'}
+                </p>
+                <p className="text-xl font-bold text-slate-900">{kpiStats.total}</p>
+              </div>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'scheduled' ? 'all' : 'scheduled')}
-            className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
-              selectedStatusFilter === 'scheduled'
-                ? 'bg-blue-50 border-blue-300 ring-2 ring-blue-200'
-                : 'bg-white border-slate-200/80 hover:bg-blue-50/60 hover:border-blue-200'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-blue-700">Terjadwal</p>
-              <p className="text-xl font-bold text-blue-800">{scheduledCount}</p>
-            </div>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'completed' ? 'all' : 'completed')}
+              className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
+                selectedStatusFilter === 'completed'
+                  ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-200'
+                  : 'bg-white border-slate-200/80 hover:bg-emerald-50/60 hover:border-emerald-200'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-emerald-700">Selesai</p>
+                <div className="flex items-baseline gap-2">
+                  <p className="text-xl font-bold text-emerald-800">{kpiStats.completed}</p>
+                  <span className="text-[11px] font-semibold text-emerald-600">({kpiStats.completionRate}%)</span>
+                </div>
+              </div>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'unassigned' ? 'all' : 'unassigned')}
-            className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
-              selectedStatusFilter === 'unassigned'
-                ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-200'
-                : 'bg-white border-slate-200/80 hover:bg-amber-50/60 hover:border-amber-200'
-            }`}
-          >
-            <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-amber-700">Antrean</p>
-              <p className="text-xl font-bold text-amber-800">{unassignedCount}</p>
-            </div>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'scheduled' ? 'all' : 'scheduled')}
+              className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
+                selectedStatusFilter === 'scheduled'
+                  ? 'bg-blue-50 border-blue-300 ring-2 ring-blue-200'
+                  : 'bg-white border-slate-200/80 hover:bg-blue-50/60 hover:border-blue-200'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0">
+                <Calendar className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-blue-700">Terjadwal</p>
+                <p className="text-xl font-bold text-blue-800">{kpiStats.scheduled}</p>
+              </div>
+            </button>
 
-          <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center gap-3 col-span-2 lg:col-span-1">
-            <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
-              <TrendingUp className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-500">Progres Selesai</p>
-              <p className="text-xl font-bold text-purple-800">{completionRate}%</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedStatusFilter(selectedStatusFilter === 'unassigned' ? 'all' : 'unassigned')}
+              className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 text-left transition-all ${
+                selectedStatusFilter === 'unassigned'
+                  ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-200'
+                  : 'bg-white border-slate-200/80 hover:bg-amber-50/60 hover:border-amber-200'
+              }`}
+            >
+              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-amber-700">Antrean</p>
+                <p className="text-xl font-bold text-amber-800">{kpiStats.unassigned}</p>
+              </div>
+            </button>
           </div>
         </div>
 
@@ -885,9 +954,9 @@ export const RekapitulasiView: React.FC = () => {
                             {startIndex + idx + 1}
                           </td>
                           <td className="p-3 align-top text-xs">
-                            <div className="font-bold text-slate-900">{p ? p.academicYear : '2025/2026'}</div>
+                            <div className="font-bold text-slate-900">{p?.academicYear || activePeriod?.academicYear || '-'}</div>
                             <div className="text-[11px] text-emerald-700 font-semibold">
-                              {p ? p.semester : 'Genap'}
+                              {p?.semester || activePeriod?.semester || '-'}
                             </div>
                           </td>
                           <td className="p-3 align-top space-y-1 text-xs">
@@ -991,9 +1060,9 @@ export const RekapitulasiView: React.FC = () => {
                             {startIndex + idx + 1}
                           </td>
                           <td className="p-3 align-top text-xs">
-                            <div className="font-bold text-slate-900">{p ? p.academicYear : '2025/2026'}</div>
+                            <div className="font-bold text-slate-900">{p?.academicYear || activePeriod?.academicYear || '-'}</div>
                             <div className="text-[11px] text-indigo-700 font-semibold">
-                              {p ? p.semester : 'Genap'}
+                              {p?.semester || activePeriod?.semester || '-'}
                             </div>
                           </td>
                           <td className="p-3 align-top space-y-1 text-xs">
