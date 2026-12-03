@@ -49,6 +49,8 @@ export const Topbar: React.FC<TopbarProps> = ({
         return { title: 'Audit Bentrok Jadwal Sidang' };
       case 'database':
         return { title: 'Manajemen Database' };
+      case 'email-config':
+        return { title: 'Konfigurasi Email Pengirim (SMTP)' };
       case 'master-periode':
         return { title: 'Pengaturan Tahun Akademik & Semester' };
       case 'master-pengguna':

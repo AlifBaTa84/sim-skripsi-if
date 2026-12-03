@@ -25,6 +25,7 @@ import {
   Menu,
   X,
   Database,
+  Mail,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { auditAllSchedules } from '../../utils/conflictChecker';
@@ -335,6 +336,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Konfigurasi Email (di bawah menu Data Master) */}
+              <button
+                onClick={() => handleNavClick('email-config')}
+                className={navBtn(currentNav === 'email-config')}
+                title="Konfigurasi Email Pengirim & Uji SMTP"
+              >
+                <Mail className={`w-4 h-4 shrink-0 ${currentNav === 'email-config' ? 'text-white' : 'text-slate-400'}`} />
+                {!isCollapsed && <span className="flex-1 text-left truncate">Konfigurasi Email</span>}
+              </button>
             </div>
           )}
 

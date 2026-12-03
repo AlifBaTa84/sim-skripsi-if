@@ -380,6 +380,7 @@ interface AuthContextType {
     captchaInput: string,
     expectedCaptcha: string
   ) => { success: boolean; error?: string };
+  loginWithGoogle: (email: string) => { success: boolean; error?: string };
   logout: () => void;
   switchActiveRole: (newRole: UserRole) => boolean;
   updatePassword: (
@@ -390,6 +391,22 @@ interface AuthContextType {
     targetIdentifier: string,
     newPassword?: string
   ) => { success: boolean; error?: string; resetPassword?: string; targetName?: string };
+  requestSelfPasswordReset: (
+    identifier: string,
+    userType: 'dosen' | 'mahasiswa'
+  ) => Promise<{
+    success: boolean;
+    error?: string;
+    targetEmail?: string;
+    maskedEmail?: string;
+    targetName?: string;
+    identifierLabel?: string;
+    verificationCode?: string;
+  }>;
+  completeSelfPasswordReset: (
+    targetEmail: string,
+    newPassword: string
+  ) => { success: boolean; error?: string; email?: string; name?: string };
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -790,6 +807,67 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   /**
+   * Login dengan Akun Google (Tahap 1: Khusus Dosen @email.unikom.ac.id)
+   * Pengguna wajib sudah terdaftar sebelumnya di Data Pengguna.
+   */
+  const loginWithGoogle = useCallback(
+    (email: string): { success: boolean; error?: string } => {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail) {
+        return { success: false, error: 'Email akun Google tidak valid.' };
+      }
+
+      if (!normalizedEmail.endsWith('@email.unikom.ac.id')) {
+        return {
+          success: false,
+          error:
+            'Login dengan Google tahap pertama hanya diperbolehkan untuk email dosen UNIKOM (@email.unikom.ac.id).',
+        };
+      }
+
+      const user = findUserAccount(normalizedEmail);
+      if (!user) {
+        return {
+          success: false,
+          error: `Akun Google (${normalizedEmail}) belum terdaftar pada Data Pengguna. Silakan hubungi Administrator untuk mendaftarkan akun Anda terlebih dahulu.`,
+        };
+      }
+
+      if (!user.roles.includes('dosen')) {
+        return {
+          success: false,
+          error:
+            'Login dengan Google tahap pertama saat ini hanya tersedia untuk pengguna dengan peran Dosen.',
+        };
+      }
+
+      if (user.isActive === false) {
+        return {
+          success: false,
+          error:
+            'Akun Anda saat ini berstatus nonaktif. Silakan hubungi Administrator untuk mengaktifkan kembali akun Anda.',
+        };
+      }
+
+      const activeRole = user.roles.includes('admin') ? 'admin' : user.roles[0];
+      const loggedInUser: User = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        roles: user.roles,
+        activeRole,
+        lecturerId: user.lecturerId,
+        studentNim: user.studentNim,
+        department: user.department,
+      };
+
+      setCurrentUser(loggedInUser);
+      return { success: true };
+    },
+    [findUserAccount]
+  );
+
+  /**
    * Update Password handler:
    * Mengizinkan pengguna aktif (Admin, Dosen, Mahasiswa) memperbarui password-nya sendiri.
    */
@@ -997,6 +1075,195 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [currentUser]
   );
 
+  const maskEmailAddress = (emailAddr: string): string => {
+    const [local, domain] = emailAddr.split('@');
+    if (!local || !domain) return emailAddr;
+    if (local.length <= 2) return `${local[0] || '*'}***@${domain}`;
+    return `${local.slice(0, 2)}${'*'.repeat(Math.min(5, Math.max(2, local.length - 3)))}${local.slice(-1)}@${domain}`;
+  };
+
+  /**
+   * Self-service Reset Password Tahap 1 (Halaman Login):
+   * Identifikasi pengguna berdasarkan NIP (Dosen) atau NIM (Mahasiswa) dari database aktual,
+   * lalu siapkan kode verifikasi & petunjuk reset ke email terdaftar.
+   */
+  const requestSelfPasswordReset = useCallback(
+    async (
+      identifier: string,
+      userType: 'dosen' | 'mahasiswa'
+    ): Promise<{
+      success: boolean;
+      error?: string;
+      targetEmail?: string;
+      maskedEmail?: string;
+      targetName?: string;
+      identifierLabel?: string;
+      verificationCode?: string;
+    }> => {
+      const cleanInput = identifier.trim();
+      if (!cleanInput) {
+        return {
+          success: false,
+          error: userType === 'dosen' ? 'NIP dosen wajib diisi.' : 'NIM mahasiswa wajib diisi.',
+        };
+      }
+
+      const verificationCode = String(Math.floor(100000 + Math.random() * 900000));
+
+      if (userType === 'dosen') {
+        const normalizedNip = cleanInput.replace(/[\s.-]/g, '').toLowerCase();
+        let lecturersList: any[] = [];
+        try {
+          lecturersList = await dbRepository.getLecturers();
+        } catch {
+          lecturersList = [];
+        }
+        if (lecturersList.length === 0) {
+          lecturersList = INITIAL_LECTURERS;
+        }
+
+        const matchedLecturer = lecturersList.find((l) => {
+          const lecNip = String(l.nip || '').replace(/[\s.-]/g, '').toLowerCase();
+          const lecNidn = String(l.nidn || '').replace(/[\s.-]/g, '').toLowerCase();
+          return (lecNip && lecNip === normalizedNip) || (lecNidn && lecNidn === normalizedNip);
+        });
+
+        if (!matchedLecturer) {
+          return {
+            success: false,
+            error: `Dosen dengan NIP "${cleanInput}" tidak ditemukan pada Master Data Dosen.`,
+          };
+        }
+
+        const lecEmail =
+          matchedLecturer.email || `${String(matchedLecturer.code || 'dsn').toLowerCase()}@email.ac.id`;
+        const account = findUserAccount(lecEmail);
+
+        if (account && account.isActive === false) {
+          return {
+            success: false,
+            error: 'Akun dosen ini berstatus nonaktif. Silakan hubungi Administrator Panitia.',
+          };
+        }
+
+        const targetEmail = account?.email || lecEmail;
+        return {
+          success: true,
+          targetEmail,
+          maskedEmail: maskEmailAddress(targetEmail),
+          targetName: account?.name || matchedLecturer.name,
+          identifierLabel: `NIP ${matchedLecturer.nip || cleanInput}`,
+          verificationCode,
+        };
+      }
+
+      // Mahasiswa (NIM)
+      let scheduleItemsList: any[] = [];
+      try {
+        scheduleItemsList = await dbRepository.getScheduleItems();
+      } catch {
+        scheduleItemsList = [];
+      }
+
+      const matchedStudent = scheduleItemsList.find(
+        (s) => String(s.nim || '').trim().toLowerCase() === cleanInput.toLowerCase()
+      );
+      const account = findUserAccount(cleanInput);
+
+      if (!matchedStudent && !account) {
+        return {
+          success: false,
+          error: `Mahasiswa dengan NIM "${cleanInput}" tidak ditemukan di database.`,
+        };
+      }
+
+      if (account && account.isActive === false) {
+        return {
+          success: false,
+          error: 'Akun mahasiswa ini berstatus nonaktif. Silakan hubungi Administrator Panitia.',
+        };
+      }
+
+      const targetEmail =
+        account?.email || `${cleanInput}@mahasiswa.ac.id`;
+
+      return {
+        success: true,
+        targetEmail,
+        maskedEmail: maskEmailAddress(targetEmail),
+        targetName: account?.name || matchedStudent?.studentName || `Mahasiswa ${cleanInput}`,
+        identifierLabel: `NIM ${cleanInput}`,
+        verificationCode,
+      };
+    },
+    [findUserAccount]
+  );
+
+  /**
+   * Self-service Reset Password Tahap 2 (Halaman Login):
+   * Simpan password baru setelah kode verifikasi email cocok.
+   */
+  const completeSelfPasswordReset = useCallback(
+    (
+      targetEmail: string,
+      newPassword: string
+    ): { success: boolean; error?: string; email?: string; name?: string } => {
+      const pwdCheck = validatePassword(newPassword.trim());
+      if (!pwdCheck.isValid) {
+        return {
+          success: false,
+          error: `Kebijakan Keamanan: ${pwdCheck.errors.join(', ')}.`,
+        };
+      }
+
+      const targetUser = findUserAccount(targetEmail);
+      if (!targetUser) {
+        return { success: false, error: 'Akun pengguna tidak ditemukan di sistem.' };
+      }
+
+      try {
+        let storedUsers: StoredUser[] = [];
+        const raw = localStorage.getItem('sim_sidang_registered_users_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) storedUsers = parsed;
+        }
+
+        const updatedTarget: StoredUser = {
+          ...targetUser,
+          passwordHash: newPassword.trim(),
+        };
+
+        const existingIdx = storedUsers.findIndex(
+          (u) =>
+            u.email.toLowerCase() === targetUser.email.toLowerCase() ||
+            (u.studentNim &&
+              targetUser.studentNim &&
+              u.studentNim.toLowerCase() === targetUser.studentNim.toLowerCase())
+        );
+
+        if (existingIdx >= 0) {
+          storedUsers[existingIdx] = updatedTarget;
+        } else {
+          storedUsers.push(updatedTarget);
+        }
+
+        localStorage.setItem('sim_sidang_registered_users_v2', JSON.stringify(storedUsers));
+        syncUserToIndexedDB(updatedTarget);
+
+        return {
+          success: true,
+          email: updatedTarget.email,
+          name: updatedTarget.name,
+        };
+      } catch (err) {
+        console.error('Failed to complete self password reset', err);
+        return { success: false, error: 'Gagal menyimpan kata sandi baru.' };
+      }
+    },
+    [findUserAccount, syncUserToIndexedDB]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -1004,10 +1271,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!currentUser,
         isMainAdmin,
         login,
+        loginWithGoogle,
         logout,
         switchActiveRole,
         updatePassword,
         resetUserPassword,
+        requestSelfPasswordReset,
+        completeSelfPasswordReset,
       }}
     >
       {children}

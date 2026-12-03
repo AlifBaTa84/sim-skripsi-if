@@ -27,6 +27,7 @@ import { RekapitulasiView } from './components/admin/RekapitulasiView';
 import { ImportStudentsView } from './components/admin/ImportStudentsView';
 import { AuditConflictsView } from './components/admin/AuditConflictsView';
 import { DatabaseManagerView } from './components/admin/DatabaseManagerView';
+import { EmailConfigView } from './components/admin/EmailConfigView';
 
 // Admin Modals
 import { ManualAssignModal } from './components/admin/ManualAssignModal';
@@ -65,7 +66,8 @@ const AuthenticatedDashboard: React.FC = () => {
         'master-ruangan', 
         'master-waktu',
         'master-periode',
-        'master-pengguna'
+        'master-pengguna',
+        'email-config'
       ];
       if (!adminNavs.includes(currentNav)) {
         setCurrentNav('schedule');
@@ -97,7 +99,7 @@ const AuthenticatedDashboard: React.FC = () => {
     setCurrentNav(nav);
 
     // Auto-switch role if navigating to a role-specific section
-    if (['schedule', 'impor', 'rekapitulasi', 'audit', 'database', 'master-dosen', 'master-dosen-detail', 'master-mahasiswa', 'master-ruangan', 'master-waktu', 'master-periode', 'master-pengguna'].includes(nav)) {
+    if (['schedule', 'impor', 'rekapitulasi', 'audit', 'database', 'email-config', 'master-dosen', 'master-dosen-detail', 'master-mahasiswa', 'master-ruangan', 'master-waktu', 'master-periode', 'master-pengguna'].includes(nav)) {
       setRole('admin');
     } else if (['dosen-personal', 'dosen-master'].includes(nav)) {
       setRole('dosen');
@@ -134,6 +136,9 @@ const AuthenticatedDashboard: React.FC = () => {
 
       case 'database':
         return <DatabaseManagerView />;
+
+      case 'email-config':
+        return <EmailConfigView />;
 
       // ─ Data Master Views ──────────────────────────────────────────────────
       case 'master-dosen':
